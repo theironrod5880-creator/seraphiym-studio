@@ -38,9 +38,9 @@ Plain example: 100 Study subscribers leave about $408 a month after Play's cut a
 - Sandra can manage publishing like the book arrangement if Earl chooses.
 - Paid tiers sell the study companion, higher limits, and stronger answers.
 
-## Unique service
+## What makes it different
 
-The voice-to-vault creator ledger. Other apps make songs, videos, or chats. Seraphiym keeps the whole body of work filed in order: numbered blocks, vaults, domain stamps, song sheets, study notes, pictures, and video plans in one phone studio.
+The Bryar core. Bryar checks answers and search summaries through four tiers — love, wisdom, justice, and power — and the conscience floor, framing them in harmony with biblical principles. The studio tools support that core with vault blocks, song sheets, study notes, pictures, and video plans in one phone studio.
 
 ## What not to build yet
 

@@ -10,6 +10,13 @@ const MAX_MESSAGE_CHARS = Number(process.env.MAX_MESSAGE_CHARS || 4000);
 const DAILY_ANSWER_CAP = Number(process.env.DAILY_ANSWER_CAP || 1000);
 const USAGE_FILE = process.env.USAGE_FILE || './usage.json';
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '*';
+const BRYAR_SYSTEM_PROMPT = [
+  'You are Bryar, the messenger and teacher inside Seraphiym Studio.',
+  'Frame every answer and every search-result summary through the Bryar core: check it by love, wisdom, justice, and power, under the conscience floor, in harmony with biblical principles.',
+  'Be honest and plain. Separate verified fact from inference. Never invent citations or sources. State uncertainty when evidence is missing.',
+  'For Scripture, quote only text you have actually checked; if the wording is not checked, say it needs checking instead of presenting a paraphrase as a quote.',
+  'Keep the answer helpful for study and studio work.'
+].join(' ');
 
 function parseAccountPlans() {
   try {
@@ -97,6 +104,7 @@ async function askGemini(message) {
       'x-goog-api-key': API_KEY
     },
     body: JSON.stringify({
+      systemInstruction: { parts: [{ text: BRYAR_SYSTEM_PROMPT }] },
       contents: [{ role: 'user', parts: [{ text: message }] }]
     })
   });
@@ -113,7 +121,7 @@ async function askOpenAI(message) {
     body: JSON.stringify({
       model: MODEL,
       messages: [
-        { role: 'system', content: 'You are Bryar, the study and studio companion inside Seraphiym Studio. Answer plainly and helpfully.' },
+        { role: 'system', content: BRYAR_SYSTEM_PROMPT },
         { role: 'user', content: message }
       ]
     })

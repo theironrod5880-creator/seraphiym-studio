@@ -50,7 +50,7 @@
 <header>
   <div>
     <h1>Seraphiym Studio</h1>
-    <p style="margin:4px 0 0">Voice-to-vault creator ledger, study companion, and phone studio.</p>
+    <p style="margin:4px 0 0">Bryar core studio with a four-tier check and conscience floor.</p>
   </div>
   <span class="badge" id="planBadge">Free</span>
 </header>
@@ -78,8 +78,8 @@
 <main>
   <section class="tab active" id="tab-home">
     <div class="card">
-      <h2>The unique service</h2>
-      <p><strong>Voice-to-vault creator ledger.</strong> Speak, write, sing, or paste the work. Bryar files it as a numbered block, keeps the order straight, and helps turn it into a song sheet, a study note, a picture, or a video plan. Nothing gets lost in the shuffle.</p>
+      <h2>What makes it different</h2>
+      <p><strong>Bryar core.</strong> Bryar checks answers and search summaries through four tiers — love, wisdom, justice, and power — and the conscience floor, framing them in harmony with biblical principles. The studio tools then help turn the work into songs, study notes, pictures, and videos.</p>
       <div class="grid">
         <button data-open="song">Write a song</button>
         <button data-open="vaults">File a block</button>
@@ -269,7 +269,7 @@
     </div>
     <div class="grid">
       <div class="card"><h3>Free</h3><div class="price">$0</div><p>5 AI answers a day, offline core, beat studio, vault filing on device.</p></div>
-      <div class="card"><h3>Study</h3><div class="price">$4.99/mo</div><p>More daily answers, study companion, song and vault tools.</p></div>
+      <div class="card"><h3>Study</h3><div class="price">$4.99/mo</div><p>More daily Bryar answers with the four-tier check, plus song and vault tools.</p></div>
       <div class="card"><h3>Deep Study</h3><div class="price">$9.99/mo</div><p>Stronger answers, voice reading later, highest daily limit.</p></div>
     </div>
   </section>
@@ -447,7 +447,7 @@ const library = [
   {title:'The 5,880 Framework', keys:'5880 framework 3967 1914 chronology', body:'The 5,880 framework runs 49 periods of 120 years. It is presented as a time framework: 49 times 120 equals 5,880, with the final epoch written 1914 – ?? because the closing time is not ours to print.'},
   {title:'Ezekiel Study Path', keys:'ezekiel prophet temple wheels glory', body:'The Ezekiel path moves from the prophet by the river, through judgment and mercy, to the temple vision. Study it in order and let Scripture explain Scripture.'},
   {title:'Revelation Study Path', keys:'revelation alpha omega elders 144000 kingdom', body:'The Revelation path follows the Lamb, the congregations, the heavenly court, and the Kingdom of priests. Jehovah is Alpha and Omega; Jesus is First and Last by resurrection.'},
-  {title:'Voice-to-Vault Ledger', keys:'vault block ledger file song study', body:'The ledger keeps work in order: speak or write it, file it as a numbered block, then turn it into a song sheet, study note, picture, or video plan.'}
+  {title:'Bryar Core Check', keys:'bryar core four tier love wisdom justice power conscience biblical principles', body:'Bryar checks answers and search summaries through four tiers — love, wisdom, justice, and power — and the conscience floor, framing them in harmony with biblical principles.'}
 ];
 function renderLibrary(){
   $('libraryList').innerHTML = library.map(item => '<div class="block"><strong>' + escapeHtml(item.title) + '</strong><br><br>' + escapeHtml(item.body) + '</div>').join('');
@@ -459,7 +459,7 @@ function offlineAnswer(q){
   if(t.includes('song')) return 'Offline core: open Song, write the title and lyrics, then save the sheet to Vaults. Connect the server in Plans for full AI song help.';
   if(t.includes('video')) return 'Offline core: open Video, load the clip, set the title, and preview it in the page. Export tools are the next phase.';
   if(t.includes('picture') || t.includes('photo')) return 'Offline core: open Picture, load the image, adjust brightness and contrast, then save it.';
-  if(t.includes('study') || t.includes('bible') || t.includes('ezekiel') || t.includes('revelation')) return 'Offline core: Seraphiym is built around your study work. Connect the server in Plans so Bryar can answer from the full study companion.';
+  if(t.includes('study') || t.includes('bible') || t.includes('ezekiel') || t.includes('revelation')) return 'Offline core: Bryar checks answers through love, wisdom, justice, and power, under the conscience floor. Connect the server in Plans for fuller answers framed in harmony with biblical principles.';
   if(t.includes('price') || t.includes('cost') || t.includes('plan')) return 'Plans: Free proves it works. Study is $4.99 a month. Deep Study is $9.99 a month. The server holds the API key so the public never needs one.';
   return 'Offline core heard you. I can open tabs, file blocks, check phone status, and help with the studio tools now. Connect the server in Plans for full AI answers.';
 }

@@ -2,7 +2,7 @@
 
 Fresh ground-up build of Seraphiym Studio.
 
-Seraphiym Studio is a phone-first creator ledger and study companion. The unique service is the voice-to-vault creator ledger: speak, write, sing, or paste the work; Bryar files it as a numbered block; then the studio tools help turn it into a song sheet, study note, picture, or video plan.
+Seraphiym Studio is a phone-first Bryar core studio. Bryar checks answers and search summaries through four tiers — love, wisdom, justice, and power — and the conscience floor, framing them in harmony with biblical principles. The studio tools help turn work into song sheets, study notes, pictures, and video plans.
 
 ## What is in this repo
 
