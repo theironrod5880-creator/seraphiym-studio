@@ -26,19 +26,20 @@ For Google Play, build an Android App Bundle (AAB) from the same project when th
 ## Current foundation
 
 - Bryar bar on every page
-- Offline core commands
-- Beat Studio foundation
-- Song Studio with copyable song sheet
-- Video and picture preview tools
-- Vaults with numbered local blocks and sealed-text stop
+- Offline core commands and built-in study library cards
+- Voice-to-Vault capture with speech text when available and voice-note fallback
+- Beat Studio with WAV export
+- Song Studio with copyable song sheet and lyric reading
+- Video frame export with title, picture rotate/flip/words tools
+- Vaults with numbered local blocks, search, export/import, delete, and sealed-text stop
 - Browser tab
-- Plans and server settings
-- Android phone-status bridge and Downloads saver
+- Plans and server settings; the server decides the real plan
+- Android phone-status bridge, microphone permission bridge, Downloads saver, and seven-angels launcher icon
 
 ## Next build steps
 
 1. Add the workflow file and confirm the first GitHub APK build.
 2. Deploy the server with the API key set only on the server host.
-3. Add real accounts, Play subscription checks, and a hard AI spending cap.
+3. Replace tester device-plan mapping with real accounts, Play subscription checks, and a hard AI spending cap.
 4. Run the Play closed test with 12 testers for 14 days on a new personal account.
 5. Build the AAB and prepare the Play listing.

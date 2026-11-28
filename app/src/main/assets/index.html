@@ -70,6 +70,7 @@
   <button data-tab="video">Video</button>
   <button data-tab="picture">Picture</button>
   <button data-tab="vaults">Vaults</button>
+  <button data-tab="library">Library</button>
   <button data-tab="browser">Browser</button>
   <button data-tab="plans">Plans</button>
 </nav>
@@ -83,6 +84,7 @@
         <button data-open="song">Write a song</button>
         <button data-open="vaults">File a block</button>
         <button data-open="studio">Make a beat</button>
+        <button data-open="library">Open library</button>
         <button data-open="plans">See plans</button>
       </div>
     </div>
@@ -109,6 +111,7 @@
         <button class="primary" id="playBeat">Play</button>
         <button id="stopBeat">Stop</button>
         <button id="clearBeat">Clear</button>
+        <button id="exportBeat">Export beat WAV</button>
       </div>
       <p id="beatStatus" class="small">Ready.</p>
     </div>
@@ -127,6 +130,7 @@
       <div class="row">
         <button class="primary" id="copySong">Copy song sheet</button>
         <button id="saveSong">Save song to Vaults</button>
+        <button id="readSong">Read lyrics</button>
       </div>
       <p id="songStatus" class="small"></p>
     </div>
@@ -143,6 +147,7 @@
         <video id="videoPreview" controls playsinline style="display:none"></video>
         <img id="videoImage" class="preview" alt="Loaded picture preview" style="display:none">
       </div>
+      <div class="row" style="margin-top:10px"><button id="exportFrame">Export frame with title</button></div>
       <p id="videoStatus" class="small">No file loaded.</p>
     </div>
   </section>
@@ -156,6 +161,13 @@
       <input id="brightness" type="range" min="50" max="160" value="100">
       <label for="contrast">Contrast</label>
       <input id="contrast" type="range" min="50" max="180" value="100">
+      <label for="picText">Words on picture</label>
+      <input id="picText" placeholder="Words to draw on the picture">
+      <div class="row" style="margin-top:10px">
+        <button id="rotatePic">Rotate</button>
+        <button id="flipPic">Flip</button>
+        <button id="drawPicText">Draw words</button>
+      </div>
       <div class="row" style="margin-top:10px">
         <button class="primary" id="downloadPic">Save picture</button>
       </div>
@@ -169,6 +181,15 @@
       <p class="small">File work as numbered storage blocks on this device. Sealed material stays out: if the text looks like a password, passphrase, or key, Bryar stops the filing.</p>
       <label for="vaultText">Block text</label>
       <textarea id="vaultText" placeholder="Paste or write the work to file"></textarea>
+      <div class="card" style="margin-top:12px">
+        <h3>Voice to Vault</h3>
+        <p class="small">Tap Start voice, speak, then Stop and file. If speech text is not available on this device, Bryar saves a voice note file and files a block for it.</p>
+        <div class="row">
+          <button class="primary" id="startVoice">Start voice</button>
+          <button id="stopVoice">Stop and file</button>
+        </div>
+        <p id="voiceStatus" class="small">Voice is ready.</p>
+      </div>
       <label for="vaultName">Vault</label>
       <select id="vaultName">
         <option>Journey</option>
@@ -189,7 +210,22 @@
         <button id="clearBlocks">Clear local blocks</button>
       </div>
       <p id="vaultWarning" class="warn"></p>
+      <label for="vaultSearch">Search blocks</label>
+      <input id="vaultSearch" placeholder="Search vault blocks">
+      <div class="row" style="margin-top:10px">
+        <button id="exportBlocks">Export blocks</button>
+        <label for="importBlocks" style="margin:0">Import blocks</label>
+        <input id="importBlocks" type="file" accept="*/*" style="max-width:230px">
+      </div>
       <div id="vaultList"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-library">
+    <div class="card">
+      <h2>Study Library</h2>
+      <p class="small">Public study cards built into the app. Bryar can answer from these cards offline; the server can carry the fuller study companion later.</p>
+      <div id="libraryList"></div>
     </div>
   </section>
 
@@ -216,8 +252,8 @@
   <section class="tab" id="tab-plans">
     <div class="card">
       <h2>Plans and server</h2>
-      <p class="small">The public app should not ask people for an API key. Your server holds the key. These settings are for your test build until Play billing and account checks are wired in.</p>
-      <label for="planSelect">Current plan for this device</label>
+      <p class="small">The public app should not ask people for an API key. Your server holds the key. These settings are for your test build. The server decides the real plan; this screen only sets the server address and shows the local test display until Play billing is wired in.</p>
+      <label for="planSelect">Test plan display on this device</label>
       <select id="planSelect">
         <option value="free">Free</option>
         <option value="study">Study</option>
@@ -276,11 +312,32 @@ document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click'
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function loadBlocks(){ try{ return JSON.parse(localStorage.getItem('seraphiym_blocks') || '[]'); }catch(e){ return []; } }
 function saveBlocks(blocks){ localStorage.setItem('seraphiym_blocks', JSON.stringify(blocks)); renderBlocks(); }
+function bytesToBase64(bytes){
+  let binary = '';
+  const chunk = 0x8000;
+  for(let i=0;i<bytes.length;i+=chunk){ binary += String.fromCharCode.apply(null, bytes.subarray(i, i+chunk)); }
+  return btoa(binary);
+}
+function saveBlobFile(name, blob){
+  blob.arrayBuffer().then(buf => {
+    const b64 = bytesToBase64(new Uint8Array(buf));
+    if(window.AndroidSaver && AndroidSaver.saveBase64){ AndroidSaver.saveBase64(name, b64); }
+    else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
+  });
+}
+function saveTextFile(name, text){ saveBlobFile(name, new Blob([text], {type:'text/plain;charset=utf-8'})); }
 function renderBlocks(){
   const blocks = loadBlocks();
-  $('vaultList').innerHTML = blocks.slice().reverse().map(b =>
-    '<div class="block"><strong>' + escapeHtml(b.stamp) + ' Block ' + escapeHtml(b.number) + '</strong> · ' + escapeHtml(b.vault) + '<br><span class="small">' + escapeHtml(b.date) + '</span><br><br>' + escapeHtml(b.text) + '</div>'
-  ).join('') || '<p class="small">No blocks filed yet.</p>';
+  const q = ($('vaultSearch') ? $('vaultSearch').value : '').toLowerCase().trim();
+  const shown = blocks.map((b,i)=>({b:b,i:i})).filter(x => !q || (x.b.text+' '+x.b.vault+' '+x.b.stamp+' '+x.b.number).toLowerCase().includes(q));
+  $('vaultList').innerHTML = shown.slice().reverse().map(x =>
+    '<div class="block"><strong>' + escapeHtml(x.b.stamp) + ' Block ' + escapeHtml(x.b.number) + '</strong> · ' + escapeHtml(x.b.vault) + '<br><span class="small">' + escapeHtml(x.b.date) + '</span><br><br>' + escapeHtml(x.b.text) + '<br><br><button data-delete-block="' + x.i + '">Delete block</button></div>'
+  ).join('') || '<p class="small">No blocks match.</p>';
+  document.querySelectorAll('[data-delete-block]').forEach(btn => btn.addEventListener('click', () => {
+    const all = loadBlocks();
+    all.splice(Number(btn.dataset.deleteBlock), 1);
+    saveBlocks(all);
+  }));
 }
 function looksSealed(text){
   const t = text.toLowerCase();
@@ -304,6 +361,72 @@ $('saveBlock').addEventListener('click', () => {
   }
 });
 $('clearBlocks').addEventListener('click', () => { saveBlocks([]); setReply('Local blocks cleared on this device.'); });
+$('vaultSearch').addEventListener('input', renderBlocks);
+$('exportBlocks').addEventListener('click', () => { saveTextFile('seraphiym-vault-export.json', JSON.stringify(loadBlocks(), null, 2)); setReply('Vault export sent to Downloads.'); });
+$('importBlocks').addEventListener('change', async () => {
+  const f = $('importBlocks').files[0];
+  if(!f) return;
+  try{
+    const incoming = JSON.parse(await f.text());
+    if(!Array.isArray(incoming)) throw new Error('not a block list');
+    const blocks = loadBlocks();
+    incoming.forEach(item => {
+      if(item && item.text && !looksSealed(String(item.text))){
+        blocks.push({number:String(blocks.length+1).padStart(3,'0'), vault:item.vault || 'Production', stamp:item.stamp || '[INTERNAL]', date:item.date || new Date().toISOString(), text:String(item.text)});
+      }
+    });
+    saveBlocks(blocks);
+    setReply('Blocks imported.');
+  }catch(e){ $('vaultWarning').textContent = 'Import failed. That file is not a Seraphiym block export.'; }
+});
+
+let recognition = null, voiceRecorder = null, voiceChunks = [], voiceStream = null;
+function setVoiceStatus(t){ $('voiceStatus').textContent = t; }
+function saveVoiceBlob(blob){
+  const name = 'seraphiym-voice-' + Date.now() + '.webm';
+  saveBlobFile(name, blob);
+  fileBlock('Voice note saved as ' + name + '. Speech text was not available on this device, so the audio file is the record.', $('vaultName').value, $('vaultStamp').value);
+  setVoiceStatus('Voice note saved and filed: ' + name);
+}
+async function startVoice(){
+  if(window.AndroidPermissions && AndroidPermissions.requestMic){
+    const r = AndroidPermissions.requestMic();
+    if(r === 'requested'){ setVoiceStatus('Allow microphone permission, then tap Start voice again.'); return; }
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(SR){
+    try{
+      recognition = new SR();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = e => {
+        let finalText = '';
+        for(let i=e.resultIndex;i<e.results.length;i++){ if(e.results[i].isFinal) finalText += e.results[i][0].transcript + ' '; }
+        if(finalText.trim()) $('vaultText').value = ($('vaultText').value + ' ' + finalText.trim()).trim();
+      };
+      recognition.onerror = () => setVoiceStatus('Speech text stopped. Tap Stop and file, or try again.');
+      recognition.start();
+      setVoiceStatus('Listening. Speak now.');
+      return;
+    }catch(e){ recognition = null; }
+  }
+  try{
+    voiceStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    voiceChunks = [];
+    voiceRecorder = new MediaRecorder(voiceStream);
+    voiceRecorder.ondataavailable = e => { if(e.data.size) voiceChunks.push(e.data); };
+    voiceRecorder.onstop = () => { saveVoiceBlob(new Blob(voiceChunks, {type:'audio/webm'})); if(voiceStream) voiceStream.getTracks().forEach(t=>t.stop()); };
+    voiceRecorder.start();
+    setVoiceStatus('Recording voice note. Tap Stop and file when done.');
+  }catch(e){ setVoiceStatus('Microphone could not start here. Type or paste the block instead.'); }
+}
+function stopVoice(){
+  if(recognition){ try{ recognition.stop(); }catch(e){} recognition = null; if(fileBlock($('vaultText').value, $('vaultName').value, $('vaultStamp').value)){ $('vaultText').value=''; setVoiceStatus('Voice block filed.'); } return; }
+  if(voiceRecorder && voiceRecorder.state !== 'inactive'){ voiceRecorder.stop(); return; }
+  setVoiceStatus('Voice is not recording.');
+}
+$('startVoice').addEventListener('click', startVoice);
+$('stopVoice').addEventListener('click', stopVoice);
 
 function phoneStatusText(){
   if(window.AndroidSystem && AndroidSystem.getSystemInfo){
@@ -318,8 +441,21 @@ function phoneStatusText(){
 }
 $('phoneStatusBtn').addEventListener('click', () => { $('phoneStatus').textContent = phoneStatusText(); });
 
+const library = [
+  {title:'The Week and the Sunset Day', keys:'week sunset day hebrew time', body:'Teaching Time begins with the smallest unit: the week. A Hebrew day runs from sunset to sunset, so the boundary of a day is the evening, not midnight.'},
+  {title:'Autumn Year and No Year Zero', keys:'autumn year zero chronology count', body:'The framework counts years from autumn and has no year zero. Moving from 1 B.C.E. to 1 C.E. is one year, not two.'},
+  {title:'The 5,880 Framework', keys:'5880 framework 3967 1914 chronology', body:'The 5,880 framework runs 49 periods of 120 years. It is presented as a time framework: 49 times 120 equals 5,880, with the final epoch written 1914 – ?? because the closing time is not ours to print.'},
+  {title:'Ezekiel Study Path', keys:'ezekiel prophet temple wheels glory', body:'The Ezekiel path moves from the prophet by the river, through judgment and mercy, to the temple vision. Study it in order and let Scripture explain Scripture.'},
+  {title:'Revelation Study Path', keys:'revelation alpha omega elders 144000 kingdom', body:'The Revelation path follows the Lamb, the congregations, the heavenly court, and the Kingdom of priests. Jehovah is Alpha and Omega; Jesus is First and Last by resurrection.'},
+  {title:'Voice-to-Vault Ledger', keys:'vault block ledger file song study', body:'The ledger keeps work in order: speak or write it, file it as a numbered block, then turn it into a song sheet, study note, picture, or video plan.'}
+];
+function renderLibrary(){
+  $('libraryList').innerHTML = library.map(item => '<div class="block"><strong>' + escapeHtml(item.title) + '</strong><br><br>' + escapeHtml(item.body) + '</div>').join('');
+}
 function offlineAnswer(q){
   const t = q.toLowerCase();
+  const hit = library.find(item => item.keys.split(' ').some(k => t.includes(k)));
+  if(hit) return hit.title + ': ' + hit.body;
   if(t.includes('song')) return 'Offline core: open Song, write the title and lyrics, then save the sheet to Vaults. Connect the server in Plans for full AI song help.';
   if(t.includes('video')) return 'Offline core: open Video, load the clip, set the title, and preview it in the page. Export tools are the next phase.';
   if(t.includes('picture') || t.includes('photo')) return 'Offline core: open Picture, load the image, adjust brightness and contrast, then save it.';
@@ -331,7 +467,7 @@ async function askBryar(){
   const q = $('bryarInput').value.trim();
   if(!q) return;
   const t = q.toLowerCase();
-  const tabs = ['home','studio','song','video','picture','vaults','browser','plans'];
+  const tabs = ['home','studio','song','video','picture','vaults','library','browser','plans'];
   for(const name of tabs){
     if(t === name || t.includes('open ' + name) || t.includes('go to ' + name)){ openTab(name); setReply('Opened ' + name + '.'); $('bryarInput').value=''; return; }
   }
@@ -405,6 +541,32 @@ $('tempo').addEventListener('input', () => { $('tempoText').textContent = $('tem
 $('playBeat').addEventListener('click', playBeat);
 $('stopBeat').addEventListener('click', stopBeat);
 $('clearBeat').addEventListener('click', () => { tracks.forEach(tr => pattern[tr] = [0,0,0,0,0,0,0,0]); buildBeat(); });
+function renderSound(ctx, track, when){
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  if(track === 'Kick'){ osc.frequency.setValueAtTime(150, when); osc.frequency.exponentialRampToValueAtTime(45, when + .12); gain.gain.setValueAtTime(.9, when); }
+  if(track === 'Hat'){ osc.type = 'square'; osc.frequency.setValueAtTime(6500, when); gain.gain.setValueAtTime(.16, when); }
+  if(track === 'Bass'){ osc.type = 'sawtooth'; osc.frequency.setValueAtTime(55, when); gain.gain.setValueAtTime(.35, when); }
+  gain.gain.exponentialRampToValueAtTime(.001, when + .16);
+  osc.start(when); osc.stop(when + .17);
+}
+function bufferToWav(buffer){
+  const ch = buffer.getChannelData(0);
+  const out = new DataView(new ArrayBuffer(44 + ch.length * 2));
+  const writeStr = (off, str) => { for(let i=0;i<str.length;i++) out.setUint8(off+i, str.charCodeAt(i)); };
+  writeStr(0,'RIFF'); out.setUint32(4, 36 + ch.length*2, true); writeStr(8,'WAVEfmt '); out.setUint32(16,16,true); out.setUint16(20,1,true); out.setUint16(22,1,true); out.setUint32(24,buffer.sampleRate,true); out.setUint32(28,buffer.sampleRate*2,true); out.setUint16(32,2,true); out.setUint16(34,16,true); writeStr(36,'data'); out.setUint32(40,ch.length*2,true);
+  for(let i=0;i<ch.length;i++){ const v = Math.max(-1, Math.min(1, ch[i])); out.setInt16(44+i*2, v*32767, true); }
+  return new Blob([out.buffer], {type:'audio/wav'});
+}
+$('exportBeat').addEventListener('click', async () => {
+  const stepDur = 60 / Number($('tempo').value) / 2;
+  const ctx = new OfflineAudioContext(1, Math.ceil(44100 * stepDur * 16), 44100);
+  for(let bar=0;bar<2;bar++){ for(let step=0;step<8;step++){ tracks.forEach(tr => { if(pattern[tr][step]) renderSound(ctx, tr, (bar*8+step)*stepDur); }); } }
+  const rendered = await ctx.startRendering();
+  saveBlobFile('seraphiym-beat.wav', bufferToWav(rendered));
+  $('beatStatus').textContent = 'Beat WAV sent to Downloads.';
+});
 
 function songSheet(){
   return 'Title: ' + ($('songTitle').value.trim() || 'Untitled') + '\n\nStyle:\n' + $('songStyle').value.trim() + '\n\nLyrics:\n' + $('songLyrics').value.trim();
@@ -418,7 +580,23 @@ $('copySong').addEventListener('click', async () => {
 $('saveSong').addEventListener('click', () => {
   if(fileBlock(songSheet(), 'Production', '[INTERNAL]')) $('songStatus').textContent = 'Song saved to Vaults.';
 });
+$('readSong').addEventListener('click', () => {
+  const text = ($('songTitle').value.trim() + '. ' + $('songLyrics').value.trim()).trim();
+  if(!text){ $('songStatus').textContent = 'Write lyrics first.'; return; }
+  if('speechSynthesis' in window){ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); $('songStatus').textContent = 'Reading lyrics.'; }
+  else $('songStatus').textContent = 'Speech reading is not available here.';
+});
 
+$('exportFrame').addEventListener('click', () => {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#05040c'; ctx.fillRect(0,0,c.width,c.height);
+  const src = $('videoPreview').style.display !== 'none' ? $('videoPreview') : $('videoImage');
+  try{ ctx.drawImage(src, 0, 0, c.width, c.height); }catch(e){}
+  const title = $('videoTitle').value.trim();
+  if(title){ ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, c.height-110, c.width, 110); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 44px system-ui'; ctx.fillText(title, 36, c.height-42); }
+  c.toBlob(blob => { if(blob){ saveBlobFile('seraphiym-frame.png', blob); $('videoStatus').textContent = 'Frame sent to Downloads.'; } }, 'image/png');
+});
 $('videoFile').addEventListener('change', () => {
   const f = $('videoFile').files[0];
   if(!f) return;
@@ -432,16 +610,23 @@ $('videoFile').addEventListener('change', () => {
   $('videoStatus').textContent = 'Loaded: ' + f.name + ($('videoTitle').value.trim() ? ' · Title: ' + $('videoTitle').value.trim() : '');
 });
 
-let picImage = null;
+let picImage = null, picRotation = 0, picFlip = false, picOverlay = '';
 function drawPic(){
   const c = $('picCanvas'), ctx = c.getContext('2d');
   ctx.clearRect(0,0,c.width,c.height);
   if(!picImage){ ctx.fillStyle = '#151326'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle = '#b9b1d6'; ctx.font = '28px system-ui'; ctx.fillText('Load a picture', 30, 60); return; }
-  const scale = Math.min(c.width / picImage.width, c.height / picImage.height);
+  const rotated = picRotation % 180 !== 0;
+  const scale = Math.min(c.width / (rotated ? picImage.height : picImage.width), c.height / (rotated ? picImage.width : picImage.height));
   const w = picImage.width * scale, h = picImage.height * scale;
+  ctx.save();
+  ctx.translate(c.width/2, c.height/2);
+  ctx.rotate(picRotation * Math.PI / 180);
+  ctx.scale(picFlip ? -1 : 1, 1);
   ctx.filter = 'brightness(' + $('brightness').value + '%) contrast(' + $('contrast').value + '%)';
-  ctx.drawImage(picImage, (c.width-w)/2, (c.height-h)/2, w, h);
+  ctx.drawImage(picImage, -w/2, -h/2, w, h);
+  ctx.restore();
   ctx.filter = 'none';
+  if(picOverlay){ ctx.fillStyle = 'rgba(0,0,0,.58)'; ctx.fillRect(0, c.height-74, c.width, 74); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px system-ui'; ctx.fillText(picOverlay, 24, c.height-26); }
 }
 $('pictureFile').addEventListener('change', () => {
   const f = $('pictureFile').files[0];
@@ -450,6 +635,9 @@ $('pictureFile').addEventListener('change', () => {
   img.onload = () => { picImage = img; drawPic(); $('picStatus').textContent = 'Loaded: ' + f.name; };
   img.src = URL.createObjectURL(f);
 });
+$('rotatePic').addEventListener('click', () => { picRotation = (picRotation + 90) % 360; drawPic(); });
+$('flipPic').addEventListener('click', () => { picFlip = !picFlip; drawPic(); });
+$('drawPicText').addEventListener('click', () => { picOverlay = $('picText').value.trim(); drawPic(); });
 $('brightness').addEventListener('input', drawPic);
 $('contrast').addEventListener('input', drawPic);
 $('downloadPic').addEventListener('click', () => {
@@ -477,6 +665,7 @@ $('saveSettings').addEventListener('click', () => {
 });
 $('planSelect').addEventListener('change', () => { localStorage.setItem('seraphiym_plan', $('planSelect').value); renderUsage(); });
 
+renderLibrary();
 buildBeat();
 updateSongCount();
 renderBlocks();

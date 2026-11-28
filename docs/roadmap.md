@@ -12,8 +12,8 @@
 
 - Deploy `server/proxy.js` to a small host.
 - Set the API key only in the server environment.
-- Add a hard spending cap at the AI provider.
-- Add real accounts and Play subscription verification.
+- Set a hard spending cap at the AI provider.
+- Replace tester device-plan mapping with real accounts and Play subscription verification.
 - Keep the efficient model as the default; reserve stronger answers for Deep Study.
 
 ## Phase 3 — Play launch

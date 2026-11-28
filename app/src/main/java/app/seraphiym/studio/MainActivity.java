@@ -70,6 +70,21 @@ public class MainActivity extends Activity {
         }
     }
 
+    public class Permissions {
+        @JavascriptInterface
+        public String requestMic() {
+            if (Build.VERSION.SDK_INT < 23) return "granted";
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return "granted";
+            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7));
+            return "requested";
+        }
+
+        @JavascriptInterface
+        public boolean micGranted() {
+            return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        }
+    }
+
     public class SystemBridge {
         @JavascriptInterface
         public String getSystemInfo() {
@@ -126,10 +141,6 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
-        }
-
         webView = new WebView(this);
         setContentView(webView);
 
@@ -139,14 +150,24 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setSafeBrowsingEnabled(true);
 
         webView.addJavascriptInterface(new Saver(), "AndroidSaver");
         webView.addJavascriptInterface(new SystemBridge(), "AndroidSystem");
+        webView.addJavascriptInterface(new Permissions(), "AndroidPermissions");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                request.grant(request.getResources());
+                boolean micGranted = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                if (micGranted) {
+                    request.grant(request.getResources());
+                } else {
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+                    request.deny();
+                }
             }
 
             @Override
