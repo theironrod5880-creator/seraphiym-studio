@@ -1,0 +1,1 @@
+{"description":"Small AI proxy for Seraphiym Studio. The API key stays on the server.","engines":{"node":">=18"},"main":"proxy.js","name":"seraphiym-studio-server","private":true,"scripts":{"check":"node --check proxy.js","start":"node proxy.js"},"version":"1.0.0"}

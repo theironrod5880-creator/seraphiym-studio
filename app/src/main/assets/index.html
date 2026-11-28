@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seraphiym Studio</title>
+<style>
+  :root{color-scheme:dark;--bg:#090812;--panel:#151326;--panel2:#1d1a33;--text:#f5f1ff;--muted:#b9b1d6;--line:#352f5c;--accent:#b79cff;--accent2:#7dd7ff;--good:#8df0b2;--warn:#ffd37d}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+  header{padding:14px 16px 8px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  h1{font-size:24px;margin:0;letter-spacing:.02em}
+  h2{font-size:19px;margin:0 0 8px}
+  h3{font-size:16px;margin:0 0 6px}
+  p{color:var(--muted);line-height:1.45}
+  .badge{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 10px;color:var(--accent2);white-space:nowrap;font-size:13px}
+  #bryarBar{margin:4px 12px 8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input,textarea,select{width:100%;background:#0d0b1d;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit}
+  textarea{min-height:110px;resize:vertical}
+  #bryarInput{flex:1 1 220px;width:auto}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font:inherit;cursor:pointer}
+  button.primary{background:var(--accent);color:#17112f;border-color:var(--accent);font-weight:700}
+  button:active{transform:translateY(1px)}
+  #bryarReply{margin-top:9px;color:var(--text);background:#0d0b1d;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;white-space:pre-wrap}
+  nav{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 10px}
+  nav button{white-space:nowrap}
+  nav button.active{background:var(--accent);color:#17112f;font-weight:700}
+  main{flex:1;overflow:auto;padding:0 12px 18px}
+  .tab{display:none}
+  .tab.active{display:block}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .small{font-size:13px;color:var(--muted)}
+  .warn{color:var(--warn)}
+  .good{color:var(--good)}
+  .beat-row{display:grid;grid-template-columns:58px repeat(8,1fr);gap:6px;align-items:center;margin:8px 0}
+  .step{height:42px;border-radius:10px;padding:0}
+  .step.on{background:var(--accent2);color:#08131f;font-weight:800}
+  video,img.preview,canvas,iframe{width:100%;border:1px solid var(--line);border-radius:14px;background:#05040c}
+  video,img.preview{max-height:52vh;object-fit:contain}
+  iframe{height:56vh}
+  label{display:block;margin:10px 0 5px;color:var(--muted);font-size:14px}
+  .block{border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;background:#0d0b1d;white-space:pre-wrap}
+  .price{font-size:28px;font-weight:800;color:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Seraphiym Studio</h1>
+    <p style="margin:4px 0 0">Voice-to-vault creator ledger, study companion, and phone studio.</p>
+  </div>
+  <span class="badge" id="planBadge">Free</span>
+</header>
+
+<section id="bryarBar" aria-label="Bryar">
+  <div class="row">
+    <input id="bryarInput" placeholder="Ask Bryar, or say: open song, phone status, file this note">
+    <button class="primary" id="bryarAsk">Ask Bryar</button>
+  </div>
+  <div id="bryarReply">Bryar is here on every page. The offline core works now. Connect your server in Plans when you are ready for public AI answers.</div>
+</section>
+
+<nav aria-label="Studio tabs">
+  <button data-tab="home" class="active">Home</button>
+  <button data-tab="studio">Studio</button>
+  <button data-tab="song">Song</button>
+  <button data-tab="video">Video</button>
+  <button data-tab="picture">Picture</button>
+  <button data-tab="vaults">Vaults</button>
+  <button data-tab="browser">Browser</button>
+  <button data-tab="plans">Plans</button>
+</nav>
+
+<main>
+  <section class="tab active" id="tab-home">
+    <div class="card">
+      <h2>The unique service</h2>
+      <p><strong>Voice-to-vault creator ledger.</strong> Speak, write, sing, or paste the work. Bryar files it as a numbered block, keeps the order straight, and helps turn it into a song sheet, a study note, a picture, or a video plan. Nothing gets lost in the shuffle.</p>
+      <div class="grid">
+        <button data-open="song">Write a song</button>
+        <button data-open="vaults">File a block</button>
+        <button data-open="studio">Make a beat</button>
+        <button data-open="plans">See plans</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Phone status</h3>
+      <p class="small">Inside the APK, Bryar can read basic phone status from Android. In a browser, it shows what the browser allows.</p>
+      <button id="phoneStatusBtn">Check phone status</button>
+      <p id="phoneStatus" class="small">Not checked yet.</p>
+    </div>
+    <div class="card">
+      <h3>How public AI stays simple</h3>
+      <p>The app never carries your private API key. When the server is connected, the app sends the question to your server, your server holds the key, and the answer comes back. The public only sees the app.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-studio">
+    <div class="card">
+      <h2>Beat Studio</h2>
+      <p class="small">Tap steps on or off. This is the clean foundation beat maker for the fresh build.</p>
+      <div id="beatGrid"></div>
+      <label for="tempo">Tempo: <span id="tempoText">92</span> BPM</label>
+      <input id="tempo" type="range" min="60" max="140" value="92">
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="playBeat">Play</button>
+        <button id="stopBeat">Stop</button>
+        <button id="clearBeat">Clear</button>
+      </div>
+      <p id="beatStatus" class="small">Ready.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-song">
+    <div class="card">
+      <h2>Song Studio</h2>
+      <label for="songTitle">Title</label>
+      <input id="songTitle" placeholder="Song title">
+      <label for="songStyle">Style</label>
+      <textarea id="songStyle">Southern Gothic hip-hop, slow dragging groove, dusty stripped-down underground production, banjo lead and harmonica over gritty minor-key slide guitar, heavy kick and deep bass, soft chorus harmony pads; close-mic roomy vocal, conversational legato croon slightly behind the beat, trading call-and-response, layered octave doubles, solemn and triumphant gospel mood, sparse verses opening into a broad chorus and a fading humming outro.</textarea>
+      <label for="songLyrics">Lyrics</label>
+      <textarea id="songLyrics" placeholder="Write the song here"></textarea>
+      <p class="small"><span id="songCount">0</span> characters</p>
+      <div class="row">
+        <button class="primary" id="copySong">Copy song sheet</button>
+        <button id="saveSong">Save song to Vaults</button>
+      </div>
+      <p id="songStatus" class="small"></p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-video">
+    <div class="card">
+      <h2>Video</h2>
+      <p class="small">Load a clip or picture to preview it in the page. Full export tools belong in the next build phase.</p>
+      <input id="videoFile" type="file" accept="*/*">
+      <label for="videoTitle">Title on screen</label>
+      <input id="videoTitle" placeholder="Video title">
+      <div style="margin-top:12px">
+        <video id="videoPreview" controls playsinline style="display:none"></video>
+        <img id="videoImage" class="preview" alt="Loaded picture preview" style="display:none">
+      </div>
+      <p id="videoStatus" class="small">No file loaded.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-picture">
+    <div class="card">
+      <h2>Picture Editor</h2>
+      <input id="pictureFile" type="file" accept="*/*">
+      <canvas id="picCanvas" width="900" height="600" style="margin-top:12px"></canvas>
+      <label for="brightness">Brightness</label>
+      <input id="brightness" type="range" min="50" max="160" value="100">
+      <label for="contrast">Contrast</label>
+      <input id="contrast" type="range" min="50" max="180" value="100">
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="downloadPic">Save picture</button>
+      </div>
+      <p id="picStatus" class="small">Load a picture to edit it.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-vaults">
+    <div class="card">
+      <h2>Vaults</h2>
+      <p class="small">File work as numbered storage blocks on this device. Sealed material stays out: if the text looks like a password, passphrase, or key, Bryar stops the filing.</p>
+      <label for="vaultText">Block text</label>
+      <textarea id="vaultText" placeholder="Paste or write the work to file"></textarea>
+      <label for="vaultName">Vault</label>
+      <select id="vaultName">
+        <option>Journey</option>
+        <option>Math</option>
+        <option>Testimony</option>
+        <option>Public Work</option>
+        <option selected>Production</option>
+        <option>Floor and Rules</option>
+      </select>
+      <label for="vaultStamp">Domain stamp</label>
+      <select id="vaultStamp">
+        <option>[STUDY]</option>
+        <option>[PUBLIC]</option>
+        <option selected>[INTERNAL]</option>
+      </select>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="saveBlock">File block</button>
+        <button id="clearBlocks">Clear local blocks</button>
+      </div>
+      <p id="vaultWarning" class="warn"></p>
+      <div id="vaultList"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-browser">
+    <div class="card">
+      <h2>Browser</h2>
+      <div class="row">
+        <input id="browserUrl" placeholder="example.com" style="flex:1 1 220px;width:auto">
+        <button class="primary" id="browserGo">Go</button>
+        <button id="browserBack">Back</button>
+        <button id="browserReload">Reload</button>
+      </div>
+      <div class="row" style="margin:10px 0">
+        <button data-url="https://www.google.com">Google</button>
+        <button data-url="https://www.youtube.com">YouTube</button>
+        <button data-url="https://github.com/theironrod5880-creator">GitHub</button>
+        <button data-url="https://suno.com">Suno</button>
+      </div>
+      <iframe id="browserFrame" title="Browser window" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <p class="small">Some sites refuse to open inside other apps. If a page stays blank, open it in the phone browser.</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-plans">
+    <div class="card">
+      <h2>Plans and server</h2>
+      <p class="small">The public app should not ask people for an API key. Your server holds the key. These settings are for your test build until Play billing and account checks are wired in.</p>
+      <label for="planSelect">Current plan for this device</label>
+      <select id="planSelect">
+        <option value="free">Free</option>
+        <option value="study">Study</option>
+        <option value="deep">Deep Study</option>
+      </select>
+      <label for="serverUrl">Server address</label>
+      <input id="serverUrl" placeholder="https://your-server.example.com">
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="saveSettings">Save settings</button>
+      </div>
+      <p id="usageText" class="small"></p>
+      <p id="settingsStatus" class="small"></p>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Free</h3><div class="price">$0</div><p>5 AI answers a day, offline core, beat studio, vault filing on device.</p></div>
+      <div class="card"><h3>Study</h3><div class="price">$4.99/mo</div><p>More daily answers, study companion, song and vault tools.</p></div>
+      <div class="card"><h3>Deep Study</h3><div class="price">$9.99/mo</div><p>Stronger answers, voice reading later, highest daily limit.</p></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const limits = {free:5, study:100, deep:500};
+const planNames = {free:'Free', study:'Study', deep:'Deep Study'};
+let deviceId = localStorage.getItem('seraphiym_device_id');
+if(!deviceId){ deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('seraphiym_device_id', deviceId); }
+
+function todayKey(){ return new Date().toISOString().slice(0,10); }
+function getPlan(){ return localStorage.getItem('seraphiym_plan') || 'free'; }
+function getServer(){ return (localStorage.getItem('seraphiym_server') || '').replace(/\/$/, ''); }
+function getUsage(){
+  try{
+    const u = JSON.parse(localStorage.getItem('seraphiym_usage') || '{}');
+    if(u.date !== todayKey()) return {date:todayKey(), count:0};
+    return u;
+  }catch(e){ return {date:todayKey(), count:0}; }
+}
+function setUsage(u){ localStorage.setItem('seraphiym_usage', JSON.stringify(u)); renderUsage(); }
+function renderUsage(){
+  const plan = getPlan();
+  const u = getUsage();
+  $('planBadge').textContent = planNames[plan];
+  $('planSelect').value = plan;
+  $('serverUrl').value = getServer();
+  $('usageText').textContent = 'AI answers used today: ' + u.count + ' of ' + limits[plan] + ' on the ' + planNames[plan] + ' plan.';
+}
+function setReply(text){ $('bryarReply').textContent = text; }
+function openTab(name){
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+}
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.open)));
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function loadBlocks(){ try{ return JSON.parse(localStorage.getItem('seraphiym_blocks') || '[]'); }catch(e){ return []; } }
+function saveBlocks(blocks){ localStorage.setItem('seraphiym_blocks', JSON.stringify(blocks)); renderBlocks(); }
+function renderBlocks(){
+  const blocks = loadBlocks();
+  $('vaultList').innerHTML = blocks.slice().reverse().map(b =>
+    '<div class="block"><strong>' + escapeHtml(b.stamp) + ' Block ' + escapeHtml(b.number) + '</strong> · ' + escapeHtml(b.vault) + '<br><span class="small">' + escapeHtml(b.date) + '</span><br><br>' + escapeHtml(b.text) + '</div>'
+  ).join('') || '<p class="small">No blocks filed yet.</p>';
+}
+function looksSealed(text){
+  const t = text.toLowerCase();
+  return ['passphrase','password','api key','secret key','private key','seed phrase'].some(w => t.includes(w));
+}
+function fileBlock(text, vault, stamp){
+  text = String(text || '').trim();
+  if(!text){ $('vaultWarning').textContent = 'Write something first.'; return false; }
+  if(looksSealed(text)){ $('vaultWarning').textContent = 'Stopped. That text looks sealed, so Bryar did not file it.'; return false; }
+  const blocks = loadBlocks();
+  const number = String(blocks.length + 1).padStart(3, '0');
+  blocks.push({number:number, vault:vault || 'Production', stamp:stamp || '[INTERNAL]', date:new Date().toISOString(), text:text});
+  saveBlocks(blocks);
+  $('vaultWarning').textContent = '';
+  return true;
+}
+$('saveBlock').addEventListener('click', () => {
+  if(fileBlock($('vaultText').value, $('vaultName').value, $('vaultStamp').value)){
+    $('vaultText').value = '';
+    setReply('Filed. Your block is saved in Vaults on this device.');
+  }
+});
+$('clearBlocks').addEventListener('click', () => { saveBlocks([]); setReply('Local blocks cleared on this device.'); });
+
+function phoneStatusText(){
+  if(window.AndroidSystem && AndroidSystem.getSystemInfo){
+    try{
+      const s = JSON.parse(AndroidSystem.getSystemInfo());
+      if(s.error) return 'Phone status error: ' + s.error;
+      const gb = n => (Number(n) / 1073741824).toFixed(1) + ' GB';
+      return s.maker + ' ' + s.model + ' · Android ' + s.android + ' · Battery ' + s.battery + '% · ' + s.network + ' · Storage free ' + gb(s.storageFree) + ' of ' + gb(s.storageTotal);
+    }catch(e){ return 'Phone status could not be read.'; }
+  }
+  return 'Browser mode. Platform: ' + navigator.platform + ' · Language: ' + navigator.language + ' · Online: ' + (navigator.onLine ? 'yes' : 'no');
+}
+$('phoneStatusBtn').addEventListener('click', () => { $('phoneStatus').textContent = phoneStatusText(); });
+
+function offlineAnswer(q){
+  const t = q.toLowerCase();
+  if(t.includes('song')) return 'Offline core: open Song, write the title and lyrics, then save the sheet to Vaults. Connect the server in Plans for full AI song help.';
+  if(t.includes('video')) return 'Offline core: open Video, load the clip, set the title, and preview it in the page. Export tools are the next phase.';
+  if(t.includes('picture') || t.includes('photo')) return 'Offline core: open Picture, load the image, adjust brightness and contrast, then save it.';
+  if(t.includes('study') || t.includes('bible') || t.includes('ezekiel') || t.includes('revelation')) return 'Offline core: Seraphiym is built around your study work. Connect the server in Plans so Bryar can answer from the full study companion.';
+  if(t.includes('price') || t.includes('cost') || t.includes('plan')) return 'Plans: Free proves it works. Study is $4.99 a month. Deep Study is $9.99 a month. The server holds the API key so the public never needs one.';
+  return 'Offline core heard you. I can open tabs, file blocks, check phone status, and help with the studio tools now. Connect the server in Plans for full AI answers.';
+}
+async function askBryar(){
+  const q = $('bryarInput').value.trim();
+  if(!q) return;
+  const t = q.toLowerCase();
+  const tabs = ['home','studio','song','video','picture','vaults','browser','plans'];
+  for(const name of tabs){
+    if(t === name || t.includes('open ' + name) || t.includes('go to ' + name)){ openTab(name); setReply('Opened ' + name + '.'); $('bryarInput').value=''; return; }
+  }
+  if(t.includes('phone status') || t.includes('system')){ setReply(phoneStatusText()); $('bryarInput').value=''; return; }
+  if(t.startsWith('file:')){ if(fileBlock(q.slice(5), 'Production', '[INTERNAL]')) setReply('Filed in Vaults.'); $('bryarInput').value=''; return; }
+  if(t === 'help'){ setReply('Try: open song · open vaults · phone status · file: your note · or ask a study question after the server is connected.'); $('bryarInput').value=''; return; }
+
+  const plan = getPlan();
+  const usage = getUsage();
+  const server = getServer();
+  if(server){
+    if(usage.count >= limits[plan]){ setReply('Daily answer limit reached on the ' + planNames[plan] + ' plan.'); return; }
+    setReply('Bryar is asking the server...');
+    try{
+      const res = await fetch(server + '/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:q, plan:plan, deviceId:deviceId})});
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok) throw new Error(data.error || 'Server answer failed');
+      usage.count += 1; setUsage(usage);
+      setReply(data.answer || 'The server answered with no text.');
+    }catch(e){
+      setReply('Server not reached. Offline core: ' + offlineAnswer(q));
+    }
+  }else{
+    setReply(offlineAnswer(q));
+  }
+  $('bryarInput').value = '';
+}
+$('bryarAsk').addEventListener('click', askBryar);
+$('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
+
+const tracks = ['Kick','Hat','Bass'];
+let pattern = {Kick:[1,0,0,0,1,0,0,0], Hat:[0,0,1,0,0,0,1,0], Bass:[1,0,0,1,0,0,1,0]};
+let audioCtx = null, beatTimer = null, beatStep = 0;
+function buildBeat(){
+  $('beatGrid').innerHTML = tracks.map(track =>
+    '<div class="beat-row"><strong>' + track + '</strong>' + pattern[track].map((on,i) =>
+      '<button class="step' + (on ? ' on' : '') + '" data-track="' + track + '" data-step="' + i + '">' + (i+1) + '</button>'
+    ).join('') + '</div>'
+  ).join('');
+  document.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => {
+    const tr = b.dataset.track, st = Number(b.dataset.step);
+    pattern[tr][st] = pattern[tr][st] ? 0 : 1;
+    buildBeat();
+  }));
+}
+function playSound(track){
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  if(track === 'Kick'){ osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(45, now + .12); gain.gain.setValueAtTime(.9, now); }
+  if(track === 'Hat'){ osc.type = 'square'; osc.frequency.setValueAtTime(6500, now); gain.gain.setValueAtTime(.16, now); }
+  if(track === 'Bass'){ osc.type = 'sawtooth'; osc.frequency.setValueAtTime(55, now); gain.gain.setValueAtTime(.35, now); }
+  gain.gain.exponentialRampToValueAtTime(.001, now + .16);
+  osc.start(now); osc.stop(now + .17);
+}
+function playBeat(){
+  stopBeat();
+  beatStep = 0;
+  const tick = () => {
+    tracks.forEach(tr => { if(pattern[tr][beatStep]) playSound(tr); });
+    $('beatStatus').textContent = 'Playing step ' + (beatStep + 1) + ' of 8.';
+    beatStep = (beatStep + 1) % 8;
+  };
+  tick();
+  beatTimer = setInterval(tick, 60000 / Number($('tempo').value) / 2);
+}
+function stopBeat(){ if(beatTimer) clearInterval(beatTimer); beatTimer = null; $('beatStatus').textContent = 'Stopped.'; }
+$('tempo').addEventListener('input', () => { $('tempoText').textContent = $('tempo').value; if(beatTimer) playBeat(); });
+$('playBeat').addEventListener('click', playBeat);
+$('stopBeat').addEventListener('click', stopBeat);
+$('clearBeat').addEventListener('click', () => { tracks.forEach(tr => pattern[tr] = [0,0,0,0,0,0,0,0]); buildBeat(); });
+
+function songSheet(){
+  return 'Title: ' + ($('songTitle').value.trim() || 'Untitled') + '\n\nStyle:\n' + $('songStyle').value.trim() + '\n\nLyrics:\n' + $('songLyrics').value.trim();
+}
+function updateSongCount(){ $('songCount').textContent = songSheet().length; }
+['songTitle','songStyle','songLyrics'].forEach(id => $(id).addEventListener('input', updateSongCount));
+$('copySong').addEventListener('click', async () => {
+  try{ await navigator.clipboard.writeText(songSheet()); $('songStatus').textContent = 'Song sheet copied.'; }
+  catch(e){ $('songStatus').textContent = 'Copy failed here. Select the lyrics and copy by hand.'; }
+});
+$('saveSong').addEventListener('click', () => {
+  if(fileBlock(songSheet(), 'Production', '[INTERNAL]')) $('songStatus').textContent = 'Song saved to Vaults.';
+});
+
+$('videoFile').addEventListener('change', () => {
+  const f = $('videoFile').files[0];
+  if(!f) return;
+  const url = URL.createObjectURL(f);
+  const name = f.name.toLowerCase();
+  if(f.type.startsWith('video') || name.endsWith('.mp4') || name.endsWith('.webm') || name.endsWith('.mov')){
+    $('videoPreview').src = url; $('videoPreview').style.display = 'block'; $('videoImage').style.display = 'none';
+  }else{
+    $('videoImage').src = url; $('videoImage').style.display = 'block'; $('videoPreview').style.display = 'none';
+  }
+  $('videoStatus').textContent = 'Loaded: ' + f.name + ($('videoTitle').value.trim() ? ' · Title: ' + $('videoTitle').value.trim() : '');
+});
+
+let picImage = null;
+function drawPic(){
+  const c = $('picCanvas'), ctx = c.getContext('2d');
+  ctx.clearRect(0,0,c.width,c.height);
+  if(!picImage){ ctx.fillStyle = '#151326'; ctx.fillRect(0,0,c.width,c.height); ctx.fillStyle = '#b9b1d6'; ctx.font = '28px system-ui'; ctx.fillText('Load a picture', 30, 60); return; }
+  const scale = Math.min(c.width / picImage.width, c.height / picImage.height);
+  const w = picImage.width * scale, h = picImage.height * scale;
+  ctx.filter = 'brightness(' + $('brightness').value + '%) contrast(' + $('contrast').value + '%)';
+  ctx.drawImage(picImage, (c.width-w)/2, (c.height-h)/2, w, h);
+  ctx.filter = 'none';
+}
+$('pictureFile').addEventListener('change', () => {
+  const f = $('pictureFile').files[0];
+  if(!f) return;
+  const img = new Image();
+  img.onload = () => { picImage = img; drawPic(); $('picStatus').textContent = 'Loaded: ' + f.name; };
+  img.src = URL.createObjectURL(f);
+});
+$('brightness').addEventListener('input', drawPic);
+$('contrast').addEventListener('input', drawPic);
+$('downloadPic').addEventListener('click', () => {
+  const data = $('picCanvas').toDataURL('image/png');
+  if(window.AndroidSaver && AndroidSaver.saveBase64){ AndroidSaver.saveBase64('seraphiym-picture.png', data.split(',')[1]); $('picStatus').textContent = 'Sent to Downloads.'; }
+  else{ const a = document.createElement('a'); a.href = data; a.download = 'seraphiym-picture.png'; a.click(); }
+});
+
+function normalizeUrl(v){
+  v = String(v || '').trim();
+  if(!v) return '';
+  if(!/^https?:\/\//i.test(v)) v = 'https://' + v;
+  return v;
+}
+$('browserGo').addEventListener('click', () => { const u = normalizeUrl($('browserUrl').value); if(u) $('browserFrame').src = u; });
+$('browserBack').addEventListener('click', () => { try{ $('browserFrame').contentWindow.history.back(); }catch(e){} });
+$('browserReload').addEventListener('click', () => { try{ $('browserFrame').contentWindow.location.reload(); }catch(e){ $('browserFrame').src = $('browserFrame').src; } });
+document.querySelectorAll('[data-url]').forEach(b => b.addEventListener('click', () => { $('browserUrl').value = b.dataset.url; $('browserFrame').src = b.dataset.url; }));
+
+$('saveSettings').addEventListener('click', () => {
+  localStorage.setItem('seraphiym_plan', $('planSelect').value);
+  localStorage.setItem('seraphiym_server', $('serverUrl').value.trim().replace(/\/$/, ''));
+  renderUsage();
+  $('settingsStatus').textContent = 'Settings saved on this device.';
+});
+$('planSelect').addEventListener('change', () => { localStorage.setItem('seraphiym_plan', $('planSelect').value); renderUsage(); });
+
+buildBeat();
+updateSongCount();
+renderBlocks();
+renderUsage();
+drawPic();
+</script>
+</body>
+</html>

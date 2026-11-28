@@ -1,0 +1,190 @@
+package app.seraphiym.studio;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.StatFs;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.OutputStream;
+
+public class MainActivity extends Activity {
+    private WebView webView;
+    private ValueCallback<Uri[]> fileCallback;
+
+    public class Saver {
+        @JavascriptInterface
+        public void saveBase64(String name, String b64) {
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                cv.put(MediaStore.Downloads.MIME_TYPE, mimeFor(name));
+                cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) throw new IllegalStateException("Downloads entry could not be created");
+                try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) throw new IllegalStateException("Downloads file could not be opened");
+                    os.write(data);
+                }
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Saved to Downloads: " + name, Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Save failed: " + safe(e.getMessage()), Toast.LENGTH_LONG).show());
+            }
+        }
+
+        private String mimeFor(String name) {
+            String n = name == null ? "" : name.toLowerCase();
+            if (n.endsWith(".png")) return "image/png";
+            if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+            if (n.endsWith(".webm")) return "video/webm";
+            if (n.endsWith(".mp4")) return "video/mp4";
+            if (n.endsWith(".mp3")) return "audio/mpeg";
+            if (n.endsWith(".wav")) return "audio/wav";
+            if (n.endsWith(".json")) return "application/json";
+            if (n.endsWith(".txt") || n.endsWith(".md")) return "text/plain";
+            return "application/octet-stream";
+        }
+    }
+
+    public class SystemBridge {
+        @JavascriptInterface
+        public String getSystemInfo() {
+            try {
+                Intent batt = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                int level = batt != null ? batt.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) : -1;
+                int scale = batt != null ? batt.getIntExtra(BatteryManager.EXTRA_SCALE, 100) : 100;
+                int status = batt != null ? batt.getIntExtra(BatteryManager.EXTRA_STATUS, -1) : -1;
+                int pct = scale > 0 ? (int) (100f * level / scale) : -1;
+                boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
+
+                StatFs fs = new StatFs(getFilesDir().getAbsolutePath());
+                long free = fs.getAvailableBytes();
+                long total = fs.getTotalBytes();
+
+                ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+
+                String net = "offline";
+                ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+                Network n = cm.getActiveNetwork();
+                if (n != null) {
+                    NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                    if (nc != null) {
+                        if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) net = "Wi-Fi";
+                        else if (nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) net = "Mobile data";
+                        else net = "Connected";
+                    }
+                }
+
+                return "{"
+                        + "\"model\":\"" + json(Build.MODEL) + "\","
+                        + "\"maker\":\"" + json(Build.MANUFACTURER) + "\","
+                        + "\"android\":\"" + json(Build.VERSION.RELEASE) + "\","
+                        + "\"sdk\":" + Build.VERSION.SDK_INT + ","
+                        + "\"battery\":" + pct + ","
+                        + "\"charging\":" + charging + ","
+                        + "\"storageFree\":" + free + ","
+                        + "\"storageTotal\":" + total + ","
+                        + "\"ramFree\":" + mi.availMem + ","
+                        + "\"ramTotal\":" + mi.totalMem + ","
+                        + "\"cores\":" + Runtime.getRuntime().availableProcessors() + ","
+                        + "\"network\":\"" + json(net) + "\","
+                        + "\"uptimeMs\":" + SystemClock.elapsedRealtime()
+                        + "}";
+            } catch (Exception e) {
+                return "{\"error\":\"" + json(safe(e.getMessage())) + "\"}";
+            }
+        }
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+        }
+
+        webView = new WebView(this);
+        setContentView(webView);
+
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+
+        webView.addJavascriptInterface(new Saver(), "AndroidSaver");
+        webView.addJavascriptInterface(new SystemBridge(), "AndroidSystem");
+        webView.setWebViewClient(new WebViewClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                request.grant(request.getResources());
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), 42);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 42 && fileCallback != null) {
+            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            fileCallback = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else super.onBackPressed();
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String json(String value) {
+        return safe(value).replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+}
