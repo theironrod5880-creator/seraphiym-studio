@@ -75,6 +75,7 @@
   <button data-tab="library">Library</button>
   <button data-tab="browser">Browser</button>
   <button data-tab="plans">Plans</button>
+  <button data-tab="settings">Settings</button>
 </nav>
 
 <main>
@@ -500,6 +501,68 @@
       <div class="card"><h3>Deep Study Plan</h3><div class="price">$9.99/mo</div><p>Open the $9.99 Plan page above for details.</p><button data-account-page="deep">Open $9.99 page</button></div>
     </div>
   </section>
+  <section class="tab" id="tab-settings">
+    <div class="card ai-panel"><h3>Bryar AI Settings Guide</h3><p class="small">Bryar can guide wallpaper, ringtone, account, and admin settings.</p><div class="row"><button data-ai-action="guide" data-ai-context="settings">Guide me</button><button data-ai-action="process" data-ai-context="settings">Process this</button><button data-ai-action="improve" data-ai-context="settings">Improve</button><button data-ai-action="next" data-ai-context="settings">Next step</button></div><p class="small ai-context-note" id="aiNote-settings">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="card">
+      <h2>Settings</h2>
+      <p id="adminModeBadge" class="small">Standard app mode</p>
+      <h3>Wallpaper options</h3>
+      <div class="row">
+        <button data-wallpaper="midnight">Midnight</button>
+        <button data-wallpaper="royal">Royal Purple</button>
+        <button data-wallpaper="ocean">Ocean</button>
+        <button data-wallpaper="forest">Forest</button>
+        <button data-wallpaper="gold">Gold</button>
+        <button id="resetWallpaper">Reset wallpaper</button>
+      </div>
+      <label for="wallpaperFile">Upload wallpaper picture</label>
+      <input id="wallpaperFile" type="file" accept="image/*">
+      <p id="wallpaperStatus" class="small"></p>
+    </div>
+    <div class="card">
+      <h3>Ringtone maker</h3>
+      <label for="ringtoneSource">Ringtone source</label>
+      <select id="ringtoneSource"><option value="beat">Current beat</option><option value="song">Loaded song</option></select>
+      <label for="ringtoneSeconds">Length in seconds</label>
+      <input id="ringtoneSeconds" type="number" min="5" max="30" value="12">
+      <label for="ringtoneName">Ringtone name</label>
+      <input id="ringtoneName" value="Seraphiym Ringtone">
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="makeRingtone">Make ringtone</button>
+        <button id="saveRingtone">Save / set ringtone</button>
+      </div>
+      <p id="ringtoneStatus" class="small">Make a ringtone from the current beat or a loaded song.</p>
+    </div>
+    <div class="card">
+      <h3>Basic account settings</h3>
+      <label for="settingsAccountName">Display name</label>
+      <input id="settingsAccountName" placeholder="Praise Jah Productions">
+      <label for="settingsAccountEmail">Account email</label>
+      <input id="settingsAccountEmail" placeholder="name@example.com">
+      <label><input id="settingsPublicProfile" type="checkbox" style="width:auto"> Public profile on</label>
+      <label><input id="settingsNotifications" type="checkbox" style="width:auto"> Notifications on</label>
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveBasicAccount">Save basic account</button></div>
+      <p id="basicAccountStatus" class="small"></p>
+    </div>
+    <div class="card">
+      <h3>Admin app mode</h3>
+      <p class="small">Request admin mode to turn this device build into the admin app view with owner controls.</p>
+      <div class="row">
+        <button class="primary" id="requestAdminMode">Request admin app</button>
+        <button id="turnOffAdminMode">Turn off admin mode</button>
+        <button id="openAdminPage">Open Admin page</button>
+      </div>
+      <div id="adminSettingsPanel" style="display:none;margin-top:12px">
+        <div class="block">Admin app mode is on. Owner controls are available here and on the Admin page.</div>
+        <div class="row" style="margin-top:10px">
+          <button id="settingsResetUsage">Reset usage</button>
+          <button id="settingsExportSettings">Export settings</button>
+          <button data-choose-plan="deep">Set Deep Study</button>
+        </div>
+      </div>
+      <p id="adminModeStatus" class="small"></p>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -557,7 +620,7 @@ const aiGuides = {
   browser:'Search guide: give Bryar the question, not just the site. Bryar frames the search and the summary in harmony with biblical principles.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',picture:'Picture',vaults:'Vaults',library:'Library',browser:'Browser',plans:'Plans'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',picture:'Picture',vaults:'Vaults',library:'Library',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -810,7 +873,7 @@ async function askBryar(){
   const q = $('bryarInput').value.trim();
   if(!q) return;
   const t = q.toLowerCase();
-  const tabs = ['home','studio','song','video','picture','vaults','library','browser','plans'];
+  const tabs = ['home','studio','song','video','picture','vaults','library','browser','plans','settings'];
   for(const name of tabs){
     if(t === name || t.includes('open ' + name) || t.includes('go to ' + name)){ openTab(name); setReply('Opened ' + name + '.'); $('bryarInput').value=''; return; }
   }
@@ -1336,6 +1399,89 @@ $('adminRefresh').addEventListener('click', () => { renderAccountPages(); $('adm
 $('adminResetUsage').addEventListener('click', () => { setUsage({date:todayKey(), count:0}); renderAccountPages(); $('adminStatus').textContent = "Today's usage reset on this device."; });
 $('adminExportSettings').addEventListener('click', () => { const data = {account:loadAccountSettings(), plan:getPlan(), server:getServer(), usage:getUsage(), songs:countStored('seraphiym_my_songs'), playlists:countStored('seraphiym_playlists'), vaultBlocks:countStored('seraphiym_blocks')}; saveTextFile('seraphiym-admin-settings.json', JSON.stringify(data, null, 2)); $('adminStatus').textContent = 'Settings exported. No API key included.'; });
 renderAccountPages();
+
+
+const wallpapers = {
+  midnight:'radial-gradient(circle at top, #2a1b5e 0, #090716 55%, #03030a 100%)',
+  royal:'linear-gradient(160deg, #1b0636 0%, #4b1476 45%, #12051f 100%)',
+  ocean:'linear-gradient(160deg, #02131f 0%, #075985 55%, #020617 100%)',
+  forest:'linear-gradient(160deg, #03130b 0%, #14532d 55%, #020617 100%)',
+  gold:'linear-gradient(160deg, #1c1203 0%, #713f12 55%, #090716 100%)'
+};
+function applyWallpaper(){
+  let w = null;
+  try{ w = JSON.parse(localStorage.getItem('seraphiym_wallpaper') || 'null'); }catch(e){}
+  if(w && w.type === 'image' && w.value){ document.body.style.background = 'url(' + w.value + ') center / cover fixed'; }
+  else if(w && wallpapers[w.value]){ document.body.style.background = wallpapers[w.value]; }
+  else { document.body.style.background = wallpapers.midnight; }
+  document.body.style.backgroundAttachment = 'fixed';
+}
+function setWallpaper(value){ localStorage.setItem('seraphiym_wallpaper', JSON.stringify({type:'theme', value:value})); applyWallpaper(); $('wallpaperStatus').textContent = 'Wallpaper set: ' + value; }
+document.querySelectorAll('[data-wallpaper]').forEach(btn => btn.addEventListener('click', () => setWallpaper(btn.dataset.wallpaper)));
+$('resetWallpaper').addEventListener('click', () => { localStorage.removeItem('seraphiym_wallpaper'); applyWallpaper(); $('wallpaperStatus').textContent = 'Wallpaper reset.'; });
+$('wallpaperFile').addEventListener('change', () => {
+  const f = $('wallpaperFile').files[0]; if(!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 1200 / img.width);
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    localStorage.setItem('seraphiym_wallpaper', JSON.stringify({type:'image', value:c.toDataURL('image/jpeg', .82)}));
+    applyWallpaper(); $('wallpaperStatus').textContent = 'Wallpaper picture set.';
+  };
+  img.src = URL.createObjectURL(f);
+});
+let ringtoneBlob = null;
+async function makeRingtoneBlob(){
+  const seconds = Math.max(5, Math.min(30, Number($('ringtoneSeconds').value) || 12));
+  if($('ringtoneSource').value === 'song'){
+    if(!songBuffer){ $('ringtoneStatus').textContent = 'Load a song in Song Studio first.'; return null; }
+    const start = Math.max(0, Number($('trimStart').value) || 0);
+    const rate = songBuffer.sampleRate;
+    const len = Math.min(songBuffer.length - Math.floor(start*rate), Math.floor(seconds*rate));
+    const ctx = new OfflineAudioContext(1, len, rate);
+    const out = ctx.createBuffer(1, len, rate); const od = out.getChannelData(0);
+    const startSample = Math.floor(start*rate);
+    for(let ch=0; ch<songBuffer.numberOfChannels; ch++){ const d = songBuffer.getChannelData(ch); for(let i=0;i<len;i++) od[i] += d[startSample+i] / songBuffer.numberOfChannels; }
+    return bufferToWav(out);
+  }
+  const stepDur = 60 / Number($('tempo').value) / 2;
+  const steps = Math.ceil(seconds / stepDur);
+  const ctx = new OfflineAudioContext(1, Math.ceil(44100 * seconds), 44100);
+  for(let i=0;i<steps;i++){ const step = i % 8; tracks.forEach(tr => { if(pattern[tr][step]) renderSound(ctx, tr, i*stepDur, step); }); }
+  return bufferToWav(await ctx.startRendering());
+}
+$('makeRingtone').addEventListener('click', async () => { ringtoneBlob = await makeRingtoneBlob(); if(ringtoneBlob) $('ringtoneStatus').textContent = 'Ringtone made. Save / set it next.'; });
+$('saveRingtone').addEventListener('click', async () => {
+  if(!ringtoneBlob) ringtoneBlob = await makeRingtoneBlob();
+  if(!ringtoneBlob) return;
+  const name = $('ringtoneName').value.trim() || 'Seraphiym Ringtone';
+  if(window.AndroidRingtone && AndroidRingtone.setRingtone){
+    const reader = new FileReader();
+    reader.onload = () => { AndroidRingtone.setRingtone(name, String(reader.result).split(',')[1]); $('ringtoneStatus').textContent = 'Ringtone sent to the phone. If Android asks, allow modify system settings.'; };
+    reader.readAsDataURL(ringtoneBlob);
+  }else{ saveBlobFile(name.replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '.wav', ringtoneBlob); $('ringtoneStatus').textContent = 'Ringtone saved to Downloads.'; }
+});
+function renderBasicAccount(){
+  const a = loadAccountSettings();
+  $('settingsAccountName').value = a.name || 'Praise Jah Productions';
+  $('settingsAccountEmail').value = a.email || '';
+  $('settingsPublicProfile').checked = a.publicProfile !== false;
+  $('settingsNotifications').checked = !!a.notifications;
+}
+$('saveBasicAccount').addEventListener('click', () => { saveAccountSettings({name:$('settingsAccountName').value.trim() || 'Praise Jah Productions', email:$('settingsAccountEmail').value.trim(), publicProfile:$('settingsPublicProfile').checked, notifications:$('settingsNotifications').checked}); renderBasicAccount(); $('basicAccountStatus').textContent = 'Basic account settings saved.'; });
+function adminModeOn(){ return localStorage.getItem('seraphiym_admin_mode') === 'on'; }
+function renderAdminMode(){
+  const on = adminModeOn();
+  $('adminModeBadge').textContent = on ? 'Admin app mode on' : 'Standard app mode';
+  $('adminSettingsPanel').style.display = on ? 'block' : 'none';
+}
+$('requestAdminMode').addEventListener('click', () => { localStorage.setItem('seraphiym_admin_mode','on'); renderAdminMode(); $('adminModeStatus').textContent = 'Admin app mode requested and turned on for this device.'; setReply('Admin app mode is on. Owner controls are in Settings and the Admin page.'); });
+$('turnOffAdminMode').addEventListener('click', () => { localStorage.setItem('seraphiym_admin_mode','off'); renderAdminMode(); $('adminModeStatus').textContent = 'Admin mode off.'; });
+$('openAdminPage').addEventListener('click', () => { openTab('plans'); showAccountPage('admin'); });
+$('settingsResetUsage').addEventListener('click', () => { setUsage({date:todayKey(), count:0}); renderAccountPages(); $('adminModeStatus').textContent = "Today's usage reset."; });
+$('settingsExportSettings').addEventListener('click', () => { const data = {account:loadAccountSettings(), plan:getPlan(), server:getServer(), usage:getUsage(), adminMode:adminModeOn(), wallpaper:localStorage.getItem('seraphiym_wallpaper') ? 'set' : 'default'}; saveTextFile('seraphiym-settings-export.json', JSON.stringify(data, null, 2)); $('adminModeStatus').textContent = 'Settings exported. No API key included.'; });
+applyWallpaper(); renderBasicAccount(); renderAdminMode();
 
 $('saveSettings').addEventListener('click', () => {
   localStorage.setItem('seraphiym_plan', $('planSelect').value);
