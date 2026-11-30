@@ -23,7 +23,7 @@
   button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font:inherit;cursor:pointer}
   button.primary{background:var(--accent);color:#17112f;border-color:var(--accent);font-weight:700}
   button:active{transform:translateY(1px)}
-  .ai-panel{border-color:#8b6cff;background:linear-gradient(180deg,#191332,#100d24)} .ai-panel h3{margin-top:0} #bryarQuick button{padding:8px 10px} #bryarReply{margin-top:9px;color:var(--text);background:#0d0b1d;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;white-space:pre-wrap}
+  .ad-block{border:2px dashed #8b6cff;background:#141026;text-align:center} .ad-label{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)} .ai-panel{border-color:#8b6cff;background:linear-gradient(180deg,#191332,#100d24)} .ai-panel h3{margin-top:0} #bryarQuick button{padding:8px 10px} #bryarReply{margin-top:9px;color:var(--text);background:#0d0b1d;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;white-space:pre-wrap}
   nav{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 10px}
   nav button{white-space:nowrap}
   nav button.active{background:var(--accent);color:#17112f;font-weight:700}
@@ -89,6 +89,15 @@
         <button data-open="studio">Make a beat</button>
         <button data-open="library">Open library</button>
         <button data-open="plans">See plans</button>
+      </div>
+    </div>
+    <div class="card ad-block" id="freeAdBlock">
+      <div class="ad-label">Advertisement · Free plan</div>
+      <h3 id="adTitle">Your ad here</h3>
+      <p id="adText">This advertising block supports the free plan. Paid plans remove this block.</p>
+      <div class="row">
+        <button class="primary" data-open="plans">Remove ads</button>
+        <button id="adInfo">Advertise here</button>
       </div>
     </div>
     <div class="card">
@@ -293,7 +302,7 @@
       <p id="settingsStatus" class="small"></p>
     </div>
     <div class="grid">
-      <div class="card"><h3>Free</h3><div class="price">$0</div><p>5 AI answers a day, offline core, beat studio, vault filing on device.</p></div>
+      <div class="card"><h3>Free</h3><div class="price">$0</div><p>5 AI answers a day, offline core, beat studio, vault filing on device, supported by the advertising block.</p></div>
       <div class="card"><h3>Study</h3><div class="price">$4.99/mo</div><p>More daily Bryar answers with the four-tier check, plus song and vault tools.</p></div>
       <div class="card"><h3>Deep Study</h3><div class="price">$9.99/mo</div><p>Stronger answers, voice reading later, highest daily limit.</p></div>
     </div>
@@ -325,7 +334,23 @@ function renderUsage(){
   $('planSelect').value = plan;
   $('serverUrl').value = getServer();
   $('usageText').textContent = 'AI answers used today: ' + u.count + ' of ' + limits[plan] + ' on the ' + planNames[plan] + ' plan.';
+  renderAds();
 }
+const houseAds = [
+  {title:'Your ad here', text:'This advertising block supports the free plan. Paid plans remove this block.'},
+  {title:'Seraphiym Deep Study', text:'More Bryar answers, stronger study help, and no advertising block.'},
+  {title:'5,880 Concepts', text:'Songs, study tools, and Bible-project media built with care.'}
+];
+let adIndex = 0;
+function renderAds(){
+  const block = $('freeAdBlock');
+  if(!block) return;
+  block.style.display = getPlan() === 'free' ? 'block' : 'none';
+  const ad = houseAds[adIndex % houseAds.length];
+  $('adTitle').textContent = ad.title;
+  $('adText').textContent = ad.text;
+}
+setInterval(() => { adIndex++; renderAds(); }, 12000);
 function setReply(text){ $('bryarReply').textContent = text; }
 let currentTab = 'home';
 const aiGuides = {
@@ -366,6 +391,7 @@ function openTab(name){
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.open)));
+if($('adInfo')) $('adInfo').addEventListener('click', () => setReply('Advertising block: this free-plan space can carry a sponsor message. Paid Study and Deep Study remove the block.'));
 async function serverAsk(prompt){
   const server = getServer();
   if(!server) return null;
@@ -584,7 +610,7 @@ function offlineAnswer(q){
   if(t.includes('video')) return 'Offline core: open Video, load the clip, set the title, and preview it in the page. Export tools are the next phase.';
   if(t.includes('picture') || t.includes('photo')) return 'Offline core: open Picture, load the image, adjust brightness and contrast, then save it.';
   if(t.includes('study') || t.includes('bible') || t.includes('ezekiel') || t.includes('revelation')) return 'Offline core: Bryar checks answers through love, wisdom, justice, and power, under the conscience floor. Connect the server in Plans for fuller answers framed in harmony with biblical principles.';
-  if(t.includes('price') || t.includes('cost') || t.includes('plan')) return 'Plans: Free proves it works. Study is $4.99 a month. Deep Study is $9.99 a month. The server holds the API key so the public never needs one.';
+  if(t.includes('price') || t.includes('cost') || t.includes('plan')) return 'Plans: Free proves it works and carries the advertising block. Study is $4.99 a month and removes ads. Deep Study is $9.99 a month. The server holds the API key so the public never needs one.';
   return 'Offline core heard you. I can open tabs, file blocks, check phone status, and help with the studio tools now. Connect the server in Plans for full AI answers.';
 }
 async function askBryar(){
