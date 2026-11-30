@@ -404,7 +404,81 @@
   <section class="tab" id="tab-plans">
     <div class="card ai-panel"><h3>Bryar AI Setup Guide</h3><p class="small">Bryar can guide plans and server setup so the public app stays simple and key-safe.</p><div class="row"><button data-ai-action="guide" data-ai-context="plans">Guide me</button><button data-ai-action="process" data-ai-context="plans">Process this</button><button data-ai-action="improve" data-ai-context="plans">Improve</button><button data-ai-action="next" data-ai-context="plans">Next step</button></div><p class="small ai-context-note" id="aiNote-plans">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
+      <h2>Account and Settings</h2>
+      <p class="small">Account, admin, public profile, and plan pages live here. Real subscriptions will run through Google Play billing; these pages set the test display on this device until billing is wired in.</p>
+      <div class="row">
+        <button data-account-page="account">Account</button>
+        <button data-account-page="admin">Admin</button>
+        <button data-account-page="public">Public Page</button>
+        <button data-account-page="free">Free Plan</button>
+        <button data-account-page="study">$4.99 Plan</button>
+        <button data-account-page="deep">$9.99 Plan</button>
+      </div>
+      <p id="accountPageStatus" class="small"></p>
+    </div>
+    <div class="card" data-page-section="account">
+      <h3>Account Settings</h3>
+      <label for="accountName">Display name</label>
+      <input id="accountName" placeholder="Praise Jah Productions">
+      <label for="accountEmail">Account email</label>
+      <input id="accountEmail" placeholder="name@example.com">
+      <label><input id="publicProfileToggle" type="checkbox" style="width:auto"> Public profile on</label>
+      <label><input id="notificationsToggle" type="checkbox" style="width:auto"> Notifications on</label>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="saveAccount">Save account</button>
+        <button id="openPublicPage">View public page</button>
+      </div>
+      <p id="accountStatus" class="small"></p>
+    </div>
+    <div class="card" data-page-section="admin" style="display:none">
+      <h3>Admin Page</h3>
+      <p class="small">Owner controls for this device build: plan display, usage, library counts, and settings export. No API key is stored in the app.</p>
+      <div id="adminStats"></div>
+      <div class="row" style="margin-top:10px">
+        <button id="adminRefresh">Refresh admin stats</button>
+        <button id="adminResetUsage">Reset today's usage</button>
+        <button id="adminExportSettings">Export settings</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button data-choose-plan="free">Set Free</button>
+        <button data-choose-plan="study">Set $4.99 Study</button>
+        <button data-choose-plan="deep">Set $9.99 Deep</button>
+      </div>
+      <p id="adminStatus" class="small"></p>
+    </div>
+    <div class="card" data-page-section="public" style="display:none">
+      <h3>Public Page</h3>
+      <h2 id="publicName">Praise Jah Productions</h2>
+      <p class="small">Seraphiym Studio public page: songs, study tools, and Bible-project media hosted by Bryar.</p>
+      <p id="publicPlan" class="small"></p>
+      <h4>Published songs</h4>
+      <div id="publicSongs"></div>
+      <div class="row" style="margin-top:10px">
+        <button data-open="song">Open Song Studio</button>
+        <button data-open="library">Open Library</button>
+      </div>
+    </div>
+    <div class="card" data-page-section="free" style="display:none">
+      <h3>Free Plan Page</h3>
+      <div class="price">$0</div>
+      <p>5 AI answers a day, offline core, Beat Studio, Song Studio tools, vault filing on device, and the advertising block on Home.</p>
+      <button class="primary" data-choose-plan="free">Choose Free</button>
+    </div>
+    <div class="card" data-page-section="study" style="display:none">
+      <h3>Study Plan Page</h3>
+      <div class="price">$4.99/mo</div>
+      <p>100 AI answers a day, no advertising block, Bryar four-tier check, song library tools, playlists, queue, remix and remaster tools.</p>
+      <button class="primary" data-choose-plan="study">Choose $4.99 Study</button>
+    </div>
+    <div class="card" data-page-section="deep" style="display:none">
+      <h3>Deep Study Plan Page</h3>
+      <div class="price">$9.99/mo</div>
+      <p>500 AI answers a day, no advertising block, highest daily limit, deeper study processing, public page tools, and priority studio workflows.</p>
+      <button class="primary" data-choose-plan="deep">Choose $9.99 Deep Study</button>
+    </div>
+    <div class="card">
       <h2>Plans and server</h2>
+      <p class="small">Current plan pages: Free $0, Study $4.99/mo, Deep Study $9.99/mo.</p>
       <p class="small">The public app should not ask people for an API key. Your server holds the key. These settings are for your test build. The server decides the real plan; this screen only sets the server address and shows the local test display until Play billing is wired in.</p>
       <label for="planSelect">Test plan display on this device</label>
       <select id="planSelect">
@@ -421,9 +495,9 @@
       <p id="settingsStatus" class="small"></p>
     </div>
     <div class="grid">
-      <div class="card"><h3>Free</h3><div class="price">$0</div><p>5 AI answers a day, offline core, beat studio, vault filing on device, supported by the advertising block.</p></div>
-      <div class="card"><h3>Study</h3><div class="price">$4.99/mo</div><p>More daily Bryar answers with the four-tier check, plus song and vault tools.</p></div>
-      <div class="card"><h3>Deep Study</h3><div class="price">$9.99/mo</div><p>Stronger answers, voice reading later, highest daily limit.</p></div>
+      <div class="card"><h3>Free Plan</h3><div class="price">$0</div><p>Open the Free Plan page above for details.</p><button data-account-page="free">Open Free page</button></div>
+      <div class="card"><h3>Study Plan</h3><div class="price">$4.99/mo</div><p>Open the $4.99 Plan page above for details.</p><button data-account-page="study">Open $4.99 page</button></div>
+      <div class="card"><h3>Deep Study Plan</h3><div class="price">$9.99/mo</div><p>Open the $9.99 Plan page above for details.</p><button data-account-page="deep">Open $9.99 page</button></div>
     </div>
   </section>
 </main>
@@ -1220,6 +1294,48 @@ $('browserGo').addEventListener('click', () => { const u = normalizeUrl($('brows
 $('browserBack').addEventListener('click', () => { try{ $('browserFrame').contentWindow.history.back(); }catch(e){} });
 $('browserReload').addEventListener('click', () => { try{ $('browserFrame').contentWindow.location.reload(); }catch(e){ $('browserFrame').src = $('browserFrame').src; } });
 document.querySelectorAll('[data-url]').forEach(b => b.addEventListener('click', () => { $('browserUrl').value = b.dataset.url; $('browserFrame').src = b.dataset.url; }));
+
+
+function loadAccountSettings(){ try{ return JSON.parse(localStorage.getItem('seraphiym_account') || '{}'); }catch(e){ return {}; } }
+function saveAccountSettings(a){ localStorage.setItem('seraphiym_account', JSON.stringify(a)); renderAccountPages(); }
+function showAccountPage(name){
+  document.querySelectorAll('[data-page-section]').forEach(sec => { sec.style.display = sec.dataset.pageSection === name ? 'block' : 'none'; });
+  $('accountPageStatus').textContent = 'Page: ' + name;
+  renderAccountPages();
+}
+function countStored(key){ try{ const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.length : 0; }catch(e){ return 0; } }
+function renderAccountPages(){
+  const a = loadAccountSettings();
+  if($('accountName')) $('accountName').value = a.name || 'Praise Jah Productions';
+  if($('accountEmail')) $('accountEmail').value = a.email || '';
+  if($('publicProfileToggle')) $('publicProfileToggle').checked = a.publicProfile !== false;
+  if($('notificationsToggle')) $('notificationsToggle').checked = !!a.notifications;
+  if($('publicName')) $('publicName').textContent = a.name || 'Praise Jah Productions';
+  if($('publicPlan')) $('publicPlan').textContent = 'Current plan display: ' + planNames[getPlan()] + (a.publicProfile === false ? ' · Public profile off' : ' · Public profile on');
+  let songs = [];
+  try{ songs = JSON.parse(localStorage.getItem('seraphiym_my_songs') || '[]'); }catch(e){}
+  const published = songs.filter(s => s.published);
+  if($('publicSongs')) $('publicSongs').innerHTML = published.map(s => '<div class="block"><strong>' + escapeHtml(s.title) + '</strong>' + (s.pinned ? ' · Pinned' : '') + '<br><span class="small">' + escapeHtml(s.style.slice(0,90)) + '</span></div>').join('') || '<p class="small">No published songs yet. Add songs in Song Studio.</p>';
+  if($('adminStats')){
+    const u = getUsage();
+    $('adminStats').innerHTML = '<div class="block">Plan: ' + planNames[getPlan()] + '<br>Usage today: ' + u.count + ' of ' + limits[getPlan()] + '<br>Server set: ' + (getServer() ? 'yes' : 'no') + '<br>My Songs: ' + countStored('seraphiym_my_songs') + '<br>Playlists: ' + countStored('seraphiym_playlists') + '<br>Vault blocks: ' + countStored('seraphiym_blocks') + '<br>Public profile: ' + (a.publicProfile === false ? 'off' : 'on') + '</div>';
+  }
+}
+function choosePlan(plan){
+  localStorage.setItem('seraphiym_plan', plan);
+  renderUsage(); renderAccountPages();
+  const msg = 'Plan display set to ' + planNames[plan] + '. Real billing will run through Google Play when wired in.';
+  $('accountPageStatus').textContent = msg; $('settingsStatus').textContent = msg;
+  setReply(msg);
+}
+document.querySelectorAll('[data-account-page]').forEach(btn => btn.addEventListener('click', () => showAccountPage(btn.dataset.accountPage)));
+document.querySelectorAll('[data-choose-plan]').forEach(btn => btn.addEventListener('click', () => choosePlan(btn.dataset.choosePlan)));
+$('saveAccount').addEventListener('click', () => { saveAccountSettings({name:$('accountName').value.trim() || 'Praise Jah Productions', email:$('accountEmail').value.trim(), publicProfile:$('publicProfileToggle').checked, notifications:$('notificationsToggle').checked}); $('accountStatus').textContent = 'Account settings saved on this device.'; });
+$('openPublicPage').addEventListener('click', () => showAccountPage('public'));
+$('adminRefresh').addEventListener('click', () => { renderAccountPages(); $('adminStatus').textContent = 'Admin stats refreshed.'; });
+$('adminResetUsage').addEventListener('click', () => { setUsage({date:todayKey(), count:0}); renderAccountPages(); $('adminStatus').textContent = "Today's usage reset on this device."; });
+$('adminExportSettings').addEventListener('click', () => { const data = {account:loadAccountSettings(), plan:getPlan(), server:getServer(), usage:getUsage(), songs:countStored('seraphiym_my_songs'), playlists:countStored('seraphiym_playlists'), vaultBlocks:countStored('seraphiym_blocks')}; saveTextFile('seraphiym-admin-settings.json', JSON.stringify(data, null, 2)); $('adminStatus').textContent = 'Settings exported. No API key included.'; });
+renderAccountPages();
 
 $('saveSettings').addEventListener('click', () => {
   localStorage.setItem('seraphiym_plan', $('planSelect').value);
