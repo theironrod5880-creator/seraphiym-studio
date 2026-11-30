@@ -568,75 +568,101 @@
     <div class="card ai-panel"><h3>Bryar AI Ebook and Document Processor</h3><p class="small">Bryar can guide ebook reading, process document formatting, improve text layout, and name the next export step.</p><div class="row"><button data-ai-action="guide" data-ai-context="ebooks">Guide me</button><button data-ai-action="process" data-ai-context="ebooks">Process this</button><button data-ai-action="improve" data-ai-context="ebooks">Improve</button><button data-ai-action="next" data-ai-context="ebooks">Next step</button></div><p class="small ai-context-note" id="aiNote-ebooks">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Ebooks</h2>
-      <label for="ebookFile">Import ebook or document</label>
-      <input id="ebookFile" type="file" accept=".epub,.txt,.md,.html,.htm,text/plain,text/html">
-      <label for="ebookTitle">Ebook title</label>
-      <input id="ebookTitle" placeholder="Book title">
-      <label for="ebookAuthor">Author</label>
-      <input id="ebookAuthor" placeholder="Praise Jah Productions">
-      <div class="row" style="margin-top:10px">
-        <button class="primary" id="addDocumentAsEbook">Add document as ebook</button>
-        <button id="exportEpub">Export EPUB</button>
+      <div class="row">
+        <button class="primary" id="readModeBtn">Read mode</button>
+        <button id="editModeBtn">Edit mode</button>
       </div>
-      <p id="ebookStatus" class="small">Import EPUB, TXT, MD, or HTML, or write a document below.</p>
-      <div id="ebookList"></div>
+      <p id="ebookModeStatus" class="small">Read mode opens like an ebook page. Edit mode splits the screen: document on one side, tools on the other.</p>
     </div>
-    <div class="card">
-      <h3>Ebook Reader</h3>
-      <div class="row">
-        <button id="readerPrev">Previous page</button>
-        <button id="readerNext">Next page</button>
-        <select id="readerTheme" style="flex:1 1 140px;width:auto"><option value="dark">Dark</option><option value="light">Light</option><option value="sepia">Sepia</option></select>
+    <div id="ebookReadMode">
+      <div class="card" style="text-align:center;background:linear-gradient(160deg,#24104d,#090716);border:1px solid #6d4bd8">
+        <p class="small">Seraphiym Ebook</p>
+        <h2 id="ebookCoverTitle" style="font-family:Georgia,serif;font-size:34px;line-height:1.15;margin:14px 0">Open an ebook</h2>
+        <p id="ebookCoverAuthor" class="small">Praise Jah Productions</p>
+        <p class="small">Import a book or choose one from the shelf.</p>
       </div>
-      <label for="readerSize">Reader text size</label>
-      <input id="readerSize" type="range" min="14" max="28" value="18">
-      <p id="readerMeta" class="small">No ebook open.</p>
-      <div id="readerPage" class="block" style="white-space:pre-wrap;line-height:1.65;min-height:260px">Open an ebook to read it here.</div>
+      <div class="card">
+        <h3>Ebook Shelf</h3>
+        <label for="ebookFile">Import ebook or document</label>
+        <input id="ebookFile" type="file" accept=".epub,.txt,.md,.html,.htm,text/plain,text/html">
+        <label for="ebookTitle">Ebook title</label>
+        <input id="ebookTitle" placeholder="Book title">
+        <label for="ebookAuthor">Author</label>
+        <input id="ebookAuthor" placeholder="Praise Jah Productions">
+        <div class="row" style="margin-top:10px">
+          <button class="primary" id="addDocumentAsEbook">Add document as ebook</button>
+          <button id="exportEpub">Export EPUB</button>
+        </div>
+        <p id="ebookStatus" class="small">Import EPUB, TXT, MD, or HTML, or write a document in Edit mode.</p>
+        <div id="ebookList"></div>
+      </div>
+      <div class="card">
+        <h3>Ebook Page</h3>
+        <div class="row">
+          <button id="readerPrev">Previous page</button>
+          <button id="readerNext">Next page</button>
+          <select id="readerTheme" style="flex:1 1 140px;width:auto"><option value="dark">Dark</option><option value="light">Light</option><option value="sepia">Sepia</option></select>
+        </div>
+        <label for="readerSize">Reader text size</label>
+        <input id="readerSize" type="range" min="14" max="28" value="18">
+        <p id="readerMeta" class="small">No ebook open.</p>
+        <div id="readerPage" class="block" style="white-space:pre-wrap;line-height:1.75;min-height:420px;font-family:Georgia,serif;box-shadow:0 10px 30px rgba(0,0,0,.35)">Open an ebook to read it here.</div>
+      </div>
     </div>
-    <div class="card">
-      <h3>Text Editor and Document Formatting</h3>
-      <label for="docTitle">Document title</label>
-      <input id="docTitle" placeholder="Document title">
-      <label for="docAuthor">Document author</label>
-      <input id="docAuthor" placeholder="Praise Jah Productions">
-      <div class="row">
-        <button data-format="heading">Heading</button>
-        <button data-format="bold">Bold</button>
-        <button data-format="italic">Italic</button>
-        <button data-format="quote">Quote</button>
-        <button data-format="list">List</button>
-        <button data-format="pagebreak">Page break</button>
+    <div id="ebookEditMode" style="display:none">
+      <div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:10px;align-items:start">
+        <div class="card" style="min-width:0;max-height:76vh;overflow:auto">
+          <h3>DOC</h3>
+          <label for="docTitle">Document title</label>
+          <input id="docTitle" placeholder="Document title">
+          <label for="docAuthor">Document author</label>
+          <input id="docAuthor" placeholder="Praise Jah Productions">
+          <label for="docText">Document text</label>
+          <textarea id="docText" rows="12" placeholder="Write or paste the document text here." style="min-height:220px"></textarea>
+          <p id="docStatus" class="small"></p>
+          <h4>Formatted DOC preview</h4>
+          <div id="docPreview" class="block" style="max-height:340px;overflow:auto"></div>
+        </div>
+        <div class="card" style="min-width:0;max-height:76vh;overflow:auto">
+          <h3>Tools</h3>
+          <div class="row">
+            <button data-format="heading">Heading</button>
+            <button data-format="bold">Bold</button>
+            <button data-format="italic">Italic</button>
+            <button data-format="quote">Quote</button>
+            <button data-format="list">List</button>
+            <button data-format="pagebreak">Page break</button>
+          </div>
+          <label for="docFont">Font</label>
+          <select id="docFont"><option value="Georgia, serif">Book serif</option><option value="system-ui, sans-serif">Clean sans</option><option value="Verdana, sans-serif">Readable</option><option value="Courier New, monospace">Typewriter</option></select>
+          <label for="docAlign">Alignment</label>
+          <select id="docAlign"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option></select>
+          <label for="docTheme">Page theme</label>
+          <select id="docTheme"><option value="dark">Dark page</option><option value="light">Light page</option><option value="sepia">Sepia page</option></select>
+          <label for="docSize">Document text size</label>
+          <input id="docSize" type="range" min="14" max="28" value="18">
+          <label for="docLine">Line spacing</label>
+          <input id="docLine" type="range" min="12" max="24" value="17">
+          <label for="findText">Find</label>
+          <input id="findText" placeholder="Find">
+          <label for="replaceText">Replace</label>
+          <input id="replaceText" placeholder="Replace">
+          <div class="row" style="margin-top:10px"><button id="replaceAllText">Replace all</button></div>
+          <div class="row" style="margin-top:10px">
+            <button id="cleanDocument">Clean spacing</button>
+            <button id="titleCaseDocument">Title Case</button>
+            <button id="upperDocument">UPPERCASE</button>
+            <button id="lowerDocument">lowercase</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="primary" id="saveDocumentVault">Save to Vaults</button>
+            <button id="addDocumentAsEbookTools">Add as ebook</button>
+            <button id="exportEpubTools">Export EPUB</button>
+            <button id="downloadDocumentTxt">Download TXT</button>
+            <button id="downloadDocumentHtml">Download HTML</button>
+          </div>
+        </div>
       </div>
-      <label for="docText">Document text</label>
-      <textarea id="docText" rows="14" placeholder="Write or paste the document text here."></textarea>
-      <div class="row">
-        <select id="docFont" style="flex:1 1 150px;width:auto"><option value="Georgia, serif">Book serif</option><option value="system-ui, sans-serif">Clean sans</option><option value="Verdana, sans-serif">Readable</option><option value="Courier New, monospace">Typewriter</option></select>
-        <select id="docAlign" style="flex:1 1 130px;width:auto"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option></select>
-        <select id="docTheme" style="flex:1 1 130px;width:auto"><option value="dark">Dark page</option><option value="light">Light page</option><option value="sepia">Sepia page</option></select>
-      </div>
-      <label for="docSize">Document text size</label>
-      <input id="docSize" type="range" min="14" max="28" value="18">
-      <label for="docLine">Line spacing</label>
-      <input id="docLine" type="range" min="12" max="24" value="17">
-      <div class="row">
-        <input id="findText" placeholder="Find" style="flex:1 1 140px;width:auto">
-        <input id="replaceText" placeholder="Replace" style="flex:1 1 140px;width:auto">
-        <button id="replaceAllText">Replace all</button>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button id="cleanDocument">Clean spacing</button>
-        <button id="titleCaseDocument">Title Case</button>
-        <button id="upperDocument">UPPERCASE</button>
-        <button id="lowerDocument">lowercase</button>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button class="primary" id="saveDocumentVault">Save to Vaults</button>
-        <button id="downloadDocumentTxt">Download TXT</button>
-        <button id="downloadDocumentHtml">Download HTML</button>
-      </div>
-      <p id="docStatus" class="small"></p>
-      <h4>Formatted preview</h4>
-      <div id="docPreview" class="block"></div>
     </div>
   </section>
 </main>
@@ -721,6 +747,7 @@ function openTab(name){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   renderBryarQuick();
+  if(name === 'ebooks' && typeof setEbookMode === 'function') setEbookMode('read');
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.open)));
@@ -1582,7 +1609,7 @@ function renderEbooks(){
   renderReader();
 }
 function openEbook(id){ currentEbookId = id; readerPageIndex = 0; localStorage.setItem('seraphiym_current_ebook', id); renderReader(); }
-function editEbook(id){ const b = loadEbooks().find(x => x.id === id); if(!b) return; $('docTitle').value = b.title; $('docAuthor').value = b.author || ''; $('docText').value = b.text; $('ebookTitle').value = b.title; $('ebookAuthor').value = b.author || ''; renderDocPreview(); $('ebookStatus').textContent = 'Ebook loaded into the document editor.'; }
+function editEbook(id){ const b = loadEbooks().find(x => x.id === id); if(!b) return; $('docTitle').value = b.title; $('docAuthor').value = b.author || ''; $('docText').value = b.text; $('ebookTitle').value = b.title; $('ebookAuthor').value = b.author || ''; renderDocPreview(); if(typeof setEbookMode === 'function') setEbookMode('edit'); $('ebookStatus').textContent = 'Ebook loaded into the document editor.'; }
 function renderReader(){
   const b = currentEbook();
   const themes = {dark:{bg:'#0b0918',fg:'#f4f0ff'}, light:{bg:'#ffffff',fg:'#111827'}, sepia:{bg:'#f4ecd8',fg:'#3f2d20'}};
@@ -1591,7 +1618,7 @@ function renderReader(){
   if(!b){ $('readerMeta').textContent = 'No ebook open.'; $('readerPage').textContent = 'Open an ebook to read it here.'; return; }
   const pages = splitReaderPages(b.text);
   readerPageIndex = Math.max(0, Math.min(readerPageIndex, pages.length - 1));
-  $('readerMeta').textContent = b.title + ' · Page ' + (readerPageIndex + 1) + ' of ' + pages.length;
+  $('readerMeta').textContent = b.title + ' · Page ' + (readerPageIndex + 1) + ' of ' + pages.length; if($('ebookCoverTitle')) $('ebookCoverTitle').textContent = b.title; if($('ebookCoverAuthor')) $('ebookCoverAuthor').textContent = b.author || 'Praise Jah Productions';
   $('readerPage').textContent = pages[readerPageIndex];
 }
 $('readerPrev').addEventListener('click', () => { readerPageIndex--; renderReader(); });
@@ -1735,6 +1762,22 @@ $('exportEpub').addEventListener('click', () => {
   saveBlobFile(title.replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '.epub', epub);
   $('ebookStatus').textContent = 'EPUB exported.';
 });
+
+function setEbookMode(mode){
+  const edit = mode === 'edit';
+  $('ebookReadMode').style.display = edit ? 'none' : 'block';
+  $('ebookEditMode').style.display = edit ? 'block' : 'none';
+  $('readModeBtn').classList.toggle('primary', !edit);
+  $('editModeBtn').classList.toggle('primary', edit);
+  $('ebookModeStatus').textContent = edit ? 'Edit mode: DOC and tools are on the same screen.' : 'Read mode: ebook page and shelf.';
+  if(edit) renderDocPreview(); else renderReader();
+}
+$('readModeBtn').addEventListener('click', () => setEbookMode('read'));
+$('editModeBtn').addEventListener('click', () => setEbookMode('edit'));
+$('addDocumentAsEbookTools').addEventListener('click', () => $('addDocumentAsEbook').click());
+$('exportEpubTools').addEventListener('click', () => $('exportEpub').click());
+setEbookMode('read');
+
 renderEbooks(); renderDocPreview();
 
 $('saveSettings').addEventListener('click', () => {
