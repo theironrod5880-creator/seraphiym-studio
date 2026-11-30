@@ -162,6 +162,48 @@
       </div>
       <p id="songStatus" class="small"></p>
     </div>
+    <div class="card">
+      <h3>Song from device</h3>
+      <p class="small">Add a song from your device files, then remix, edit, improve, and export it.</p>
+      <input id="songFile" type="file" accept="audio/*">
+      <p id="songFileStatus" class="small">No song loaded yet.</p>
+      <label for="remixPreset">Improve / remix preset</label>
+      <select id="remixPreset">
+        <option value="clean">Clean improve</option>
+        <option value="warm">Warm improve</option>
+        <option value="bright">Bright improve</option>
+        <option value="southern">Southern Gothic remix</option>
+        <option value="dj">DJ remix</option>
+      </select>
+      <label for="songStart">Trim start: <span id="songStartText">0.0</span>s</label>
+      <input id="songStart" type="range" min="0" max="0" step="0.1" value="0">
+      <label for="songEnd">Trim end: <span id="songEndText">0.0</span>s</label>
+      <input id="songEnd" type="range" min="0" max="0" step="0.1" value="0">
+      <label for="songSpeed">Speed: <span id="songSpeedText">1.00</span>x</label>
+      <input id="songSpeed" type="range" min="0.7" max="1.3" step="0.01" value="1">
+      <label for="songVolume">Song volume</label>
+      <input id="songVolume" type="range" min="0" max="1.5" step="0.01" value="0.9">
+      <label for="songBass">Bass</label>
+      <input id="songBass" type="range" min="-12" max="12" step="1" value="3">
+      <label for="songTreble">Treble</label>
+      <input id="songTreble" type="range" min="-12" max="12" step="1" value="4">
+      <label for="beatLevel">Beat layer</label>
+      <input id="beatLevel" type="range" min="0" max="1" step="0.01" value="0">
+      <label for="songDelay">Echo</label>
+      <input id="songDelay" type="range" min="0" max="0.5" step="0.01" value="0">
+      <label><input id="songLoop" type="checkbox" style="width:auto"> Loop trimmed part</label>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="playRemix">Play remix</button>
+        <button id="stopRemix">Stop</button>
+        <button id="improveSong">Improve song</button>
+        <button id="remixSong">Remix with beat</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="exportRemix">Export remix WAV</button>
+        <button id="saveRemixNotes">Save remix notes</button>
+      </div>
+      <p id="remixStatus" class="small">Load a song to begin.</p>
+    </div>
   </section>
 
   <section class="tab" id="tab-video">
@@ -368,7 +410,7 @@ function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song St
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
-  if(tab === 'song') return 'Song Studio. Title: ' + ($('songTitle').value || 'Untitled') + '. Style: ' + $('songStyle').value.slice(0,220) + '. Lyrics characters: ' + $('songLyrics').value.length + '. Lyrics start: ' + $('songLyrics').value.slice(0,500);
+  if(tab === 'song') return 'Song Studio. Title: ' + ($('songTitle').value || 'Untitled') + '. Style: ' + $('songStyle').value.slice(0,220) + '. Lyrics characters: ' + $('songLyrics').value.length + '. Lyrics start: ' + $('songLyrics').value.slice(0,500) + '. Device song: ' + (typeof songFileName !== 'undefined' && songFileName ? songFileName : 'none') + '.';
   if(tab === 'video') return 'Video. Title: ' + ($('videoTitle').value || 'none') + '. Status: ' + $('videoStatus').textContent;
   if(tab === 'picture') return 'Picture. Brightness: ' + $('brightness').value + '. Contrast: ' + $('contrast').value + '. Words: ' + ($('picText').value || 'none') + '. Status: ' + $('picStatus').textContent;
   if(tab === 'vaults') return 'Vaults. Blocks on device: ' + loadBlocks().length + '. Selected vault: ' + $('vaultName').value + '. Stamp: ' + $('vaultStamp').value + '. Draft text: ' + $('vaultText').value.slice(0,600);
@@ -705,8 +747,8 @@ function noiseBuffer(ctx){
   for(let i=0;i<data.length;i++) data[i] = Math.random() * 2 - 1;
   return buffer;
 }
-function synth(ctx, track, when, step){
-  const gain = ctx.createGain(); gain.connect(ctx.destination);
+function synth(ctx, track, when, step, dest){
+  const gain = ctx.createGain(); gain.connect(dest || ctx.destination);
   const banjoNotes = [392,440,523.25,587.33,659.25,587.33,523.25,440];
   const guitarNotes = [196,220,261.63,329.63,261.63,220,196,164.81];
   if(track === 'Kick'){
@@ -789,6 +831,114 @@ $('readSong').addEventListener('click', () => {
   if('speechSynthesis' in window){ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); $('songStatus').textContent = 'Reading lyrics.'; }
   else $('songStatus').textContent = 'Speech reading is not available here.';
 });
+
+let songBuffer = null, songFileName = '', remixSource = null, remixBeatTimer = null, remixNodes = null;
+function songSegment(){
+  if(!songBuffer) return {start:0,end:0,dur:0};
+  let start = Number($('songStart').value), end = Number($('songEnd').value);
+  if(end <= start) end = Math.min(songBuffer.duration, start + 1);
+  return {start:start,end:end,dur:end-start};
+}
+function updateSongTrim(){
+  $('songStartText').textContent = Number($('songStart').value).toFixed(1);
+  $('songEndText').textContent = Number($('songEnd').value).toFixed(1);
+  $('songSpeedText').textContent = Number($('songSpeed').value).toFixed(2);
+}
+function applyRemixPreset(name){
+  const presets = {
+    clean:{bass:3,treble:4,volume:.9,speed:1,beat:0,delay:0},
+    warm:{bass:6,treble:1,volume:.95,speed:.98,beat:.12,delay:.05},
+    bright:{bass:1,treble:8,volume:.9,speed:1.02,beat:.08,delay:.03},
+    southern:{bass:7,treble:3,volume:.92,speed:.94,beat:.45,delay:.12},
+    dj:{bass:8,treble:6,volume:.9,speed:1.06,beat:.65,delay:.18}
+  };
+  const p = presets[name] || presets.clean;
+  $('songBass').value = p.bass; $('songTreble').value = p.treble; $('songVolume').value = p.volume; $('songSpeed').value = p.speed; $('beatLevel').value = p.beat; $('songDelay').value = p.delay;
+  if(name === 'southern'){ $('beatMix').value = 'dj-southern'; applyMix('dj-southern'); }
+  if(name === 'dj'){ $('beatMix').value = 'dj-drums'; applyMix('dj-drums'); }
+  updateSongTrim();
+}
+function buildSongChain(ctx){
+  const bass = ctx.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 180; bass.gain.value = Number($('songBass').value);
+  const treble = ctx.createBiquadFilter(); treble.type = 'highshelf'; treble.frequency.value = 3200; treble.gain.value = Number($('songTreble').value);
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3;
+  const gain = ctx.createGain(); gain.gain.value = Number($('songVolume').value);
+  bass.connect(treble); treble.connect(comp); comp.connect(gain); gain.connect(ctx.destination);
+  const delay = ctx.createDelay(1); delay.delayTime.value = .28;
+  const feedback = ctx.createGain(); feedback.gain.value = .25;
+  const delayGain = ctx.createGain(); delayGain.gain.value = Number($('songDelay').value);
+  gain.connect(delay); delay.connect(feedback); feedback.connect(delay); delay.connect(delayGain); delayGain.connect(ctx.destination);
+  return {input:bass,gain:gain};
+}
+function stopRemix(){
+  if(remixSource){ try{ remixSource.stop(); }catch(e){} remixSource = null; }
+  if(remixBeatTimer){ clearInterval(remixBeatTimer); remixBeatTimer = null; }
+  $('remixStatus').textContent = 'Remix stopped.';
+}
+async function loadSongFile(){
+  const f = $('songFile').files[0];
+  if(!f) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    songBuffer = await audioCtx.decodeAudioData(await f.arrayBuffer());
+    songFileName = f.name;
+    if(!$('songTitle').value.trim()) $('songTitle').value = f.name.replace(/\.[^.]+$/, '');
+    $('songStart').max = songBuffer.duration; $('songEnd').max = songBuffer.duration;
+    $('songStart').value = 0; $('songEnd').value = songBuffer.duration;
+    updateSongTrim();
+    $('songFileStatus').textContent = 'Loaded ' + f.name + ' · ' + songBuffer.duration.toFixed(1) + ' seconds.';
+    $('remixStatus').textContent = 'Song ready. Improve it, remix it with the beat, or export the edit.';
+    setReply('Bryar loaded your song from device files. Use Improve song or Remix with beat.');
+  }catch(e){
+    $('songFileStatus').textContent = 'That file could not be read as audio here. Try MP3, WAV, M4A, or OGG.';
+  }
+}
+function playRemix(){
+  if(!songBuffer){ $('remixStatus').textContent = 'Load a song first.'; return; }
+  stopRemix();
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const seg = songSegment();
+  const chain = buildSongChain(audioCtx);
+  remixSource = audioCtx.createBufferSource(); remixSource.buffer = songBuffer; remixSource.playbackRate.value = Number($('songSpeed').value);
+  remixSource.connect(chain.input);
+  if($('songLoop').checked){ remixSource.loop = true; remixSource.loopStart = seg.start; remixSource.loopEnd = seg.end; remixSource.start(0, seg.start); }
+  else remixSource.start(0, seg.start, seg.dur / Number($('songSpeed').value));
+  const beatGain = audioCtx.createGain(); beatGain.gain.value = Number($('beatLevel').value); beatGain.connect(audioCtx.destination);
+  let step = 0;
+  if(Number($('beatLevel').value) > 0){
+    remixBeatTimer = setInterval(() => { tracks.forEach(tr => { if(pattern[tr][step]) synth(audioCtx, tr, audioCtx.currentTime, step, beatGain); }); step = (step + 1) % 8; }, 60000 / Number($('tempo').value) / 2);
+  }
+  remixSource.onended = () => { if(remixBeatTimer){ clearInterval(remixBeatTimer); remixBeatTimer = null; } };
+  $('remixStatus').textContent = 'Playing remix: ' + seg.start.toFixed(1) + 's to ' + seg.end.toFixed(1) + 's.';
+}
+async function exportRemix(){
+  if(!songBuffer){ $('remixStatus').textContent = 'Load a song first.'; return; }
+  const seg = songSegment(); const speed = Number($('songSpeed').value);
+  const outDur = seg.dur / speed + .5;
+  const ctx = new OfflineAudioContext(1, Math.ceil(44100 * outDur), 44100);
+  const chain = buildSongChain(ctx);
+  const src = ctx.createBufferSource(); src.buffer = songBuffer; src.playbackRate.value = speed; src.connect(chain.input); src.start(0, seg.start, seg.dur / speed);
+  const beatGain = ctx.createGain(); beatGain.gain.value = Number($('beatLevel').value); beatGain.connect(ctx.destination);
+  const stepDur = 60 / Number($('tempo').value) / 2;
+  const steps = Math.ceil(outDur / stepDur);
+  for(let i=0;i<steps;i++){ const step = i % 8; tracks.forEach(tr => { if(pattern[tr][step]) synth(ctx, tr, i * stepDur, step, beatGain); }); }
+  const rendered = await ctx.startRendering();
+  saveBlobFile('seraphiym-remix.wav', bufferToWav(rendered));
+  $('remixStatus').textContent = 'Remix WAV sent to Downloads.';
+}
+function remixNotes(){
+  const seg = songSegment();
+  return 'Song remix notes\nFile: ' + (songFileName || 'none') + '\nPreset: ' + $('remixPreset').value + '\nTrim: ' + seg.start.toFixed(1) + 's to ' + seg.end.toFixed(1) + 's\nSpeed: ' + $('songSpeed').value + '\nBass: ' + $('songBass').value + '\nTreble: ' + $('songTreble').value + '\nBeat layer: ' + $('beatLevel').value + '\nBeat mix: ' + $('beatMix').value + '\nTempo: ' + $('tempo').value;
+}
+$('songFile').addEventListener('change', loadSongFile);
+['songStart','songEnd','songSpeed'].forEach(id => $(id).addEventListener('input', updateSongTrim));
+$('remixPreset').addEventListener('change', () => { applyRemixPreset($('remixPreset').value); $('remixStatus').textContent = 'Preset applied. Press Play remix.'; });
+$('playRemix').addEventListener('click', playRemix);
+$('stopRemix').addEventListener('click', stopRemix);
+$('improveSong').addEventListener('click', () => { applyRemixPreset($('remixPreset').value === 'dj' || $('remixPreset').value === 'southern' ? 'clean' : $('remixPreset').value); $('remixStatus').textContent = 'Bryar improved the song settings. Press Play remix to hear it.'; setReply('Bryar improved the song: cleaner balance, controlled volume, and the trim ready for export.'); });
+$('remixSong').addEventListener('click', () => { applyRemixPreset('southern'); $('remixStatus').textContent = 'Remix ready with Southern Gothic beat, banjo, guitar, and drums. Press Play remix.'; setReply('Bryar remixed the song with the beat layer. Press Play remix, then Export remix WAV when it sits right.'); });
+$('exportRemix').addEventListener('click', exportRemix);
+$('saveRemixNotes').addEventListener('click', () => { if(fileBlock(remixNotes(), 'Production', '[INTERNAL]')) $('remixStatus').textContent = 'Remix notes saved to Vaults.'; });
 
 $('exportFrame').addEventListener('click', () => {
   const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
