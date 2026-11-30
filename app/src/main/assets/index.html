@@ -204,6 +204,67 @@
       </div>
       <p id="remixStatus" class="small">Load a song to begin.</p>
     </div>
+    <div class="card">
+      <h3>My Songs</h3>
+      <p class="small">Your song library in the studio: recents, liked songs, playlists, queue, remix, remaster, voice, radio, and publishing controls.</p>
+      <div class="row">
+        <button id="addCurrentSong">Add current song</button>
+        <button id="showLikedSongs">Liked Songs</button>
+        <button id="showAllSongs">All songs</button>
+      </div>
+      <label for="playlistName">Playlist or album name</label>
+      <input id="playlistName" placeholder="Playlist or album name">
+      <div class="row" style="margin-top:10px">
+        <button id="createPlaylist">Create playlist / album</button>
+        <select id="playlistSelect" style="flex:1 1 180px;width:auto"></select>
+        <button id="addToPlaylist">Add to playlist</button>
+      </div>
+      <label for="songSearch">Search My Songs</label>
+      <input id="songSearch" placeholder="Search title or style">
+      <label for="songFilter">Show</label>
+      <select id="songFilter">
+        <option value="all">All</option>
+        <option value="liked">Liked Songs</option>
+        <option value="pinned">Pinned to Profile</option>
+        <option value="published">Published</option>
+        <option value="queue">Queue</option>
+      </select>
+      <div id="mySongsList"></div>
+      <div class="card" style="margin-top:12px">
+        <h3 id="selectedSongTitle">Song options</h3>
+        <p id="selectedSongMeta" class="small">Select a song to use its options.</p>
+        <div class="row">
+          <button id="likeSong">Like</button>
+          <button id="shareSong">Share Song</button>
+          <button id="editSongDetails">Edit Song Details</button>
+          <button id="downloadSongEntry">Download Song</button>
+          <button id="queueSong">Add to Queue</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="reuseSong">Reuse Styles and Lyrics</button>
+          <button id="remixEntry">Remix</button>
+          <button id="remasterEntry">Remaster</button>
+          <button id="createVoiceEntry">Create Voice</button>
+        </div>
+        <label><input id="allowRemixToggle" type="checkbox" style="width:auto"> Allow Remix</label>
+        <div class="row" style="margin-top:10px">
+          <button id="pinSong">Pin to Profile</button>
+          <button id="radioSong">Start Song Radio</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="badQualitySong">Report Bad Quality</button>
+          <button id="dislikeSong">Dislike Song</button>
+          <button id="reportSong">Report Inappropriate</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="publishToggle">Unpublish Song</button>
+          <button id="deleteSongEntry">Delete Song</button>
+        </div>
+        <p id="mySongsStatus" class="small"></p>
+        <h4>Queue</h4>
+        <div id="songQueueList"></div>
+      </div>
+    </div>
   </section>
 
   <section class="tab" id="tab-video">
@@ -839,7 +900,7 @@ $('copySong').addEventListener('click', async () => {
   catch(e){ $('songStatus').textContent = 'Copy failed here. Select the lyrics and copy by hand.'; }
 });
 $('saveSong').addEventListener('click', () => {
-  if(fileBlock(songSheet(), 'Production', '[INTERNAL]')) $('songStatus').textContent = 'Song saved to Vaults.';
+  if(fileBlock(songSheet(), 'Production', '[INTERNAL]')){ upsertCurrentSong('studio'); $('songStatus').textContent = 'Song saved to Vaults and My Songs.'; }
 });
 $('readSong').addEventListener('click', () => {
   const text = ($('songTitle').value.trim() + '. ' + $('songLyrics').value.trim()).trim();
@@ -904,7 +965,7 @@ async function loadSongFile(){
     updateSongTrim();
     $('songFileStatus').textContent = 'Loaded ' + f.name + ' · ' + songBuffer.duration.toFixed(1) + ' seconds.';
     $('remixStatus').textContent = 'Song ready. Improve it, remix it with the beat, or export the edit.';
-    setReply('Bryar loaded your song from device files. Use Improve song or Remix with beat.');
+    upsertCurrentSong('device'); setReply('Bryar loaded your song from device files and added it to My Songs. Use Improve song or Remix with beat.');
   }catch(e){
     $('songFileStatus').textContent = 'That file could not be read as audio here. Try MP3, WAV, M4A, or OGG.';
   }
@@ -955,6 +1016,76 @@ $('improveSong').addEventListener('click', () => { applyRemixPreset($('remixPres
 $('remixSong').addEventListener('click', () => { applyRemixPreset('southern'); $('remixStatus').textContent = 'Remix ready with Southern Gothic beat, banjo, guitar, and drums. Press Play remix.'; setReply('Bryar remixed the song with the beat layer. Press Play remix, then Export remix WAV when it sits right.'); });
 $('exportRemix').addEventListener('click', exportRemix);
 $('saveRemixNotes').addEventListener('click', () => { if(fileBlock(remixNotes(), 'Production', '[INTERNAL]')) $('remixStatus').textContent = 'Remix notes saved to Vaults.'; });
+
+let selectedSongId = localStorage.getItem('seraphiym_selected_song') || '';
+let currentSongId = '';
+function loadMySongs(){ try{ return JSON.parse(localStorage.getItem('seraphiym_my_songs') || '[]'); }catch(e){ return []; } }
+function saveMySongs(songs){ localStorage.setItem('seraphiym_my_songs', JSON.stringify(songs)); renderMySongs(); }
+function loadPlaylists(){ try{ return JSON.parse(localStorage.getItem('seraphiym_playlists') || '[]'); }catch(e){ return []; } }
+function savePlaylists(list){ localStorage.setItem('seraphiym_playlists', JSON.stringify(list)); renderMySongs(); }
+function loadSongQueue(){ try{ return JSON.parse(localStorage.getItem('seraphiym_song_queue') || '[]'); }catch(e){ return []; } }
+function saveSongQueue(q){ localStorage.setItem('seraphiym_song_queue', JSON.stringify(q)); renderMySongs(); }
+function songEntrySheet(song){ return 'Title: ' + song.title + '\n\nStyle:\n' + song.style + '\n\nLyrics:\n' + song.lyrics; }
+function upsertCurrentSong(source){
+  const title = ($('songTitle').value.trim() || songFileName.replace(/\.[^.]+$/, '') || 'Untitled');
+  const songs = loadMySongs();
+  let song = songs.find(s => s.title === title && s.fileName === songFileName);
+  if(!song){ song = {id:'song-' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), title:title, style:$('songStyle').value, lyrics:$('songLyrics').value, fileName:songFileName, duration:songBuffer ? songBuffer.duration : 0, liked:false, pinned:false, allowRemix:true, published:true, disliked:false, badQuality:false, reported:false, plays:0, date:new Date().toISOString(), source:source || 'studio'}; songs.unshift(song); }
+  else { song.style = $('songStyle').value; song.lyrics = $('songLyrics').value; song.duration = songBuffer ? songBuffer.duration : song.duration; song.date = new Date().toISOString(); }
+  currentSongId = song.id; selectedSongId = song.id; localStorage.setItem('seraphiym_selected_song', selectedSongId);
+  saveMySongs(songs);
+  return song;
+}
+function selectedSong(){ return loadMySongs().find(s => s.id === selectedSongId) || null; }
+function updateSelectedSong(mutator){
+  const songs = loadMySongs(); const song = songs.find(s => s.id === selectedSongId);
+  if(!song){ $('mySongsStatus').textContent = 'Select a song first.'; return null; }
+  mutator(song); saveMySongs(songs); return song;
+}
+function renderMySongs(){
+  const songs = loadMySongs(); const playlists = loadPlaylists(); const queue = loadSongQueue();
+  $('playlistSelect').innerHTML = playlists.map(p => '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + '</option>').join('') || '<option value="">No playlist yet</option>';
+  const q = $('songSearch').value.toLowerCase().trim(); const filter = $('songFilter').value;
+  let shown = songs.filter(s => !q || (s.title + ' ' + s.style + ' ' + s.fileName).toLowerCase().includes(q));
+  if(filter === 'liked') shown = shown.filter(s => s.liked);
+  if(filter === 'pinned') shown = shown.filter(s => s.pinned);
+  if(filter === 'published') shown = shown.filter(s => s.published);
+  if(filter === 'queue') shown = shown.filter(s => queue.includes(s.id));
+  $('mySongsList').innerHTML = shown.map(s => '<div class="block"><strong>' + escapeHtml(s.title) + '</strong>' + (s.liked ? ' · Liked' : '') + (s.pinned ? ' · Pinned' : '') + '<br><span class="small">' + escapeHtml(s.style.slice(0,90)) + '</span><br><span class="small">' + (s.duration ? s.duration.toFixed(1) + 's · ' : '') + (s.published ? 'Published' : 'Unpublished') + ' · Plays ' + (s.plays || 0) + '</span><br><br><button data-select-song="' + s.id + '">Options</button></div>').join('') || '<p class="small">No songs yet. Add a song from device files or add the current song.</p>';
+  document.querySelectorAll('[data-select-song]').forEach(btn => btn.addEventListener('click', () => { selectedSongId = btn.dataset.selectSong; localStorage.setItem('seraphiym_selected_song', selectedSongId); renderMySongs(); }));
+  const song = selectedSong();
+  $('selectedSongTitle').textContent = song ? song.title : 'Song options';
+  $('selectedSongMeta').textContent = song ? ('by Praise Jah Productions · ' + (song.published ? 'Published' : 'Unpublished') + ' · ' + (song.allowRemix ? 'Remix allowed' : 'Remix off')) : 'Select a song to use its options.';
+  $('allowRemixToggle').checked = song ? !!song.allowRemix : false;
+  $('publishToggle').textContent = song && song.published ? 'Unpublish Song' : 'Publish Song';
+  $('songQueueList').innerHTML = queue.map(id => { const s = songs.find(x => x.id === id); return s ? '<div class="block">' + escapeHtml(s.title) + '</div>' : ''; }).join('') || '<p class="small">Queue is empty.</p>';
+}
+$('addCurrentSong').addEventListener('click', () => { const s = upsertCurrentSong('studio'); $('mySongsStatus').textContent = 'Added to My Songs: ' + s.title; });
+$('showLikedSongs').addEventListener('click', () => { $('songFilter').value = 'liked'; renderMySongs(); });
+$('showAllSongs').addEventListener('click', () => { $('songFilter').value = 'all'; renderMySongs(); });
+$('songSearch').addEventListener('input', renderMySongs);
+$('songFilter').addEventListener('change', renderMySongs);
+$('createPlaylist').addEventListener('click', () => { const name = $('playlistName').value.trim(); if(!name){ $('mySongsStatus').textContent = 'Name the playlist or album first.'; return; } const list = loadPlaylists(); list.push({id:'pl-' + Date.now().toString(36), name:name, songs:[]}); savePlaylists(list); $('playlistName').value=''; $('mySongsStatus').textContent = 'Playlist created: ' + name; });
+$('addToPlaylist').addEventListener('click', () => { const song = selectedSong(); const pid = $('playlistSelect').value; if(!song || !pid){ $('mySongsStatus').textContent = 'Select a song and playlist first.'; return; } const list = loadPlaylists(); const pl = list.find(p => p.id === pid); if(pl && !pl.songs.includes(song.id)) pl.songs.push(song.id); savePlaylists(list); $('mySongsStatus').textContent = 'Added to playlist: ' + pl.name; });
+$('likeSong').addEventListener('click', () => updateSelectedSong(s => { s.liked = !s.liked; $('mySongsStatus').textContent = s.liked ? 'Liked.' : 'Like removed.'; }));
+$('shareSong').addEventListener('click', async () => { const s = selectedSong(); if(!s) return; const text = s.title + ' — Praise Jah Productions\n' + s.style; if(navigator.share){ try{ await navigator.share({title:s.title, text:text}); }catch(e){} } else { try{ await navigator.clipboard.writeText(text); $('mySongsStatus').textContent = 'Share text copied.'; }catch(e){ $('mySongsStatus').textContent = text; } } });
+$('editSongDetails').addEventListener('click', () => { const s = selectedSong(); if(!s) return; $('songTitle').value = s.title; $('songStyle').value = s.style; $('songLyrics').value = s.lyrics; updateSongCount(); $('mySongsStatus').textContent = 'Song details loaded for editing.'; });
+$('downloadSongEntry').addEventListener('click', () => { const s = selectedSong(); if(!s) return; if(s.id === currentSongId && songBuffer) exportRemix(); else saveTextFile(s.title.replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '-song-sheet.txt', songEntrySheet(s)); $('mySongsStatus').textContent = 'Download started.'; });
+$('queueSong').addEventListener('click', () => { const s = selectedSong(); if(!s) return; const q = loadSongQueue(); q.push(s.id); saveSongQueue(q); $('mySongsStatus').textContent = 'Added to queue.'; });
+$('reuseSong').addEventListener('click', () => { const s = selectedSong(); if(!s) return; $('songStyle').value = s.style; $('songLyrics').value = s.lyrics; updateSongCount(); $('mySongsStatus').textContent = 'Styles and lyrics reused in Song Studio.'; });
+$('remixEntry').addEventListener('click', () => { const s = selectedSong(); if(!s) return; if(!s.allowRemix){ $('mySongsStatus').textContent = 'Remix is off for this song.'; return; } applyRemixPreset('southern'); $('mySongsStatus').textContent = 'Remix ready. Load the song file if needed, then Play remix.'; setReply('Bryar set the remix for ' + s.title + '.'); });
+$('remasterEntry').addEventListener('click', () => { applyRemixPreset('clean'); $('mySongsStatus').textContent = 'Remaster settings applied: clean balance and controlled volume.'; });
+$('createVoiceEntry').addEventListener('click', () => { const s = selectedSong(); if(!s) return; const text = (s.title + '. ' + s.lyrics).trim(); if('speechSynthesis' in window){ speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); $('mySongsStatus').textContent = 'Voice reading started for the song words.'; } else $('mySongsStatus').textContent = 'Voice reading is not available here.'; });
+$('allowRemixToggle').addEventListener('change', () => updateSelectedSong(s => { s.allowRemix = $('allowRemixToggle').checked; $('mySongsStatus').textContent = s.allowRemix ? 'Remix allowed.' : 'Remix off.'; }));
+$('pinSong').addEventListener('click', () => updateSelectedSong(s => { s.pinned = !s.pinned; $('mySongsStatus').textContent = s.pinned ? 'Pinned to profile.' : 'Pin removed.'; }));
+$('radioSong').addEventListener('click', () => { const s = selectedSong(); if(!s) return; const words = (s.title + ' ' + s.style).toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3); const radio = loadMySongs().filter(x => x.id !== s.id && words.some(w => (x.title + ' ' + x.style).toLowerCase().includes(w))).map(x => x.id); saveSongQueue([s.id].concat(radio)); $('mySongsStatus').textContent = 'Song Radio queue started from this song.'; });
+$('badQualitySong').addEventListener('click', () => updateSelectedSong(s => { s.badQuality = true; $('mySongsStatus').textContent = 'Marked for quality review.'; }));
+$('dislikeSong').addEventListener('click', () => updateSelectedSong(s => { s.disliked = !s.disliked; s.liked = false; $('mySongsStatus').textContent = s.disliked ? 'Disliked.' : 'Dislike removed.'; }));
+$('reportSong').addEventListener('click', () => updateSelectedSong(s => { s.reported = true; $('mySongsStatus').textContent = 'Marked for review.'; }));
+$('publishToggle').addEventListener('click', () => updateSelectedSong(s => { s.published = !s.published; $('mySongsStatus').textContent = s.published ? 'Published.' : 'Unpublished.'; }));
+$('deleteSongEntry').addEventListener('click', () => { const s = selectedSong(); if(!s) return; saveMySongs(loadMySongs().filter(x => x.id !== s.id)); saveSongQueue(loadSongQueue().filter(id => id !== s.id)); selectedSongId=''; $('mySongsStatus').textContent = 'Song deleted from My Songs.'; });
+renderMySongs();
+
 
 $('exportFrame').addEventListener('click', () => {
   const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
