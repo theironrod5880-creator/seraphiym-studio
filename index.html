@@ -23,7 +23,7 @@
   button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font:inherit;cursor:pointer}
   button.primary{background:var(--accent);color:#17112f;border-color:var(--accent);font-weight:700}
   button:active{transform:translateY(1px)}
-  #bryarReply{margin-top:9px;color:var(--text);background:#0d0b1d;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;white-space:pre-wrap}
+  .ai-panel{border-color:#8b6cff;background:linear-gradient(180deg,#191332,#100d24)} .ai-panel h3{margin-top:0} #bryarQuick button{padding:8px 10px} #bryarReply{margin-top:9px;color:var(--text);background:#0d0b1d;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:44px;white-space:pre-wrap}
   nav{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 10px}
   nav button{white-space:nowrap}
   nav button.active{background:var(--accent);color:#17112f;font-weight:700}
@@ -50,17 +50,19 @@
 <header>
   <div>
     <h1>Seraphiym Studio</h1>
-    <p style="margin:4px 0 0">Bryar core studio with a four-tier check and conscience floor.</p>
+    <p style="margin:4px 0 0">AI studio hosted by Bryar — host, guide, processor, and assistant in every part.</p>
   </div>
   <span class="badge" id="planBadge">Free</span>
 </header>
 
 <section id="bryarBar" aria-label="Bryar">
   <div class="row">
-    <input id="bryarInput" placeholder="Ask Bryar, or say: open song, phone status, file this note">
+    <input id="bryarInput" placeholder="Ask Bryar, or say: guide me, process this, make a beat, open song">
     <button class="primary" id="bryarAsk">Ask Bryar</button>
   </div>
-  <div id="bryarReply">Bryar is here on every page. The offline core works now. Connect your server in Plans when you are ready for public AI answers.</div>
+  <div id="bryarContext" class="small">Bryar AI host · Home</div>
+  <div class="row" id="bryarQuick" style="margin-top:8px"></div>
+  <div id="bryarReply">Bryar is here on every page as host, guide, processor, and assistant. The offline core works now. Connect your server in Plans when you are ready for public AI answers.</div>
 </section>
 
 <nav aria-label="Studio tabs">
@@ -77,6 +79,7 @@
 
 <main>
   <section class="tab active" id="tab-home">
+    <div class="card ai-panel"><h3>Bryar AI Host</h3><p class="small">Bryar hosts this studio. Ask for the next step, a study answer, a song start, a beat, or a file plan.</p><div class="row"><button data-ai-action="guide" data-ai-context="home">Guide me</button><button data-ai-action="process" data-ai-context="home">Process this</button><button data-ai-action="improve" data-ai-context="home">Improve</button><button data-ai-action="next" data-ai-context="home">Next step</button></div><p class="small ai-context-note" id="aiNote-home">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>What makes it different</h2>
       <p><strong>Bryar core.</strong> Bryar checks answers and search summaries through four tiers — love, wisdom, justice, and power — and the conscience floor, framing them in harmony with biblical principles. The studio tools then help turn the work into songs, study notes, pictures, and videos.</p>
@@ -101,6 +104,7 @@
   </section>
 
   <section class="tab" id="tab-studio">
+    <div class="card ai-panel"><h3>Bryar AI Beat Processor</h3><p class="small">Bryar can guide the beat, process the pattern, choose a DJ mix, or make the next move.</p><div class="row"><button data-ai-action="guide" data-ai-context="studio">Guide me</button><button data-ai-action="process" data-ai-context="studio">Process this</button><button data-ai-action="improve" data-ai-context="studio">Improve</button><button data-ai-action="next" data-ai-context="studio">Next step</button></div><p class="small ai-context-note" id="aiNote-studio">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Beat Studio</h2>
       <p class="small">Tap steps on or off. Build your own beat, let Auto make one, or load a DJ mix with banjo, acoustic guitar, and drums.</p>
@@ -132,6 +136,7 @@
   </section>
 
   <section class="tab" id="tab-song">
+    <div class="card ai-panel"><h3>Bryar AI Song Processor</h3><p class="small">Bryar can guide the song, process the sheet, tighten the structure, and prepare it for Vaults.</p><div class="row"><button data-ai-action="guide" data-ai-context="song">Guide me</button><button data-ai-action="process" data-ai-context="song">Process this</button><button data-ai-action="improve" data-ai-context="song">Improve</button><button data-ai-action="next" data-ai-context="song">Next step</button></div><p class="small ai-context-note" id="aiNote-song">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Song Studio</h2>
       <label for="songTitle">Title</label>
@@ -151,6 +156,7 @@
   </section>
 
   <section class="tab" id="tab-video">
+    <div class="card ai-panel"><h3>Bryar AI Video Guide</h3><p class="small">Bryar can guide the clip, process the title and frame plan, and name the next export step.</p><div class="row"><button data-ai-action="guide" data-ai-context="video">Guide me</button><button data-ai-action="process" data-ai-context="video">Process this</button><button data-ai-action="improve" data-ai-context="video">Improve</button><button data-ai-action="next" data-ai-context="video">Next step</button></div><p class="small ai-context-note" id="aiNote-video">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Video</h2>
       <p class="small">Load a clip or picture to preview it in the page. Full export tools belong in the next build phase.</p>
@@ -167,6 +173,7 @@
   </section>
 
   <section class="tab" id="tab-picture">
+    <div class="card ai-panel"><h3>Bryar AI Picture Processor</h3><p class="small">Bryar can guide the edit, process brightness and contrast, and prepare the picture words.</p><div class="row"><button data-ai-action="guide" data-ai-context="picture">Guide me</button><button data-ai-action="process" data-ai-context="picture">Process this</button><button data-ai-action="improve" data-ai-context="picture">Improve</button><button data-ai-action="next" data-ai-context="picture">Next step</button></div><p class="small ai-context-note" id="aiNote-picture">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Picture Editor</h2>
       <input id="pictureFile" type="file" accept="*/*">
@@ -190,6 +197,7 @@
   </section>
 
   <section class="tab" id="tab-vaults">
+    <div class="card ai-panel"><h3>Bryar AI Vault Processor</h3><p class="small">Bryar can guide filing, process the block, suggest the vault and stamp, and guard sealed material.</p><div class="row"><button data-ai-action="guide" data-ai-context="vaults">Guide me</button><button data-ai-action="process" data-ai-context="vaults">Process this</button><button data-ai-action="improve" data-ai-context="vaults">Improve</button><button data-ai-action="next" data-ai-context="vaults">Next step</button></div><p class="small ai-context-note" id="aiNote-vaults">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Vaults</h2>
       <p class="small">File work as numbered storage blocks on this device. Sealed material stays out: if the text looks like a password, passphrase, or key, Bryar stops the filing.</p>
@@ -236,6 +244,7 @@
   </section>
 
   <section class="tab" id="tab-library">
+    <div class="card ai-panel"><h3>Bryar AI Study Guide</h3><p class="small">Bryar can guide study from the cards and process a question through the four-tier check.</p><div class="row"><button data-ai-action="guide" data-ai-context="library">Guide me</button><button data-ai-action="process" data-ai-context="library">Process this</button><button data-ai-action="improve" data-ai-context="library">Improve</button><button data-ai-action="next" data-ai-context="library">Next step</button></div><p class="small ai-context-note" id="aiNote-library">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Study Library</h2>
       <p class="small">Public study cards built into the app. Bryar can answer from these cards offline; the server can carry the fuller study companion later.</p>
@@ -244,6 +253,7 @@
   </section>
 
   <section class="tab" id="tab-browser">
+    <div class="card ai-panel"><h3>Bryar AI Search Guide</h3><p class="small">Bryar can guide the search, process the question, and frame results in harmony with biblical principles.</p><div class="row"><button data-ai-action="guide" data-ai-context="browser">Guide me</button><button data-ai-action="process" data-ai-context="browser">Process this</button><button data-ai-action="improve" data-ai-context="browser">Improve</button><button data-ai-action="next" data-ai-context="browser">Next step</button></div><p class="small ai-context-note" id="aiNote-browser">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Browser</h2>
       <div class="row">
@@ -264,6 +274,7 @@
   </section>
 
   <section class="tab" id="tab-plans">
+    <div class="card ai-panel"><h3>Bryar AI Setup Guide</h3><p class="small">Bryar can guide plans and server setup so the public app stays simple and key-safe.</p><div class="row"><button data-ai-action="guide" data-ai-context="plans">Guide me</button><button data-ai-action="process" data-ai-context="plans">Process this</button><button data-ai-action="improve" data-ai-context="plans">Improve</button><button data-ai-action="next" data-ai-context="plans">Next step</button></div><p class="small ai-context-note" id="aiNote-plans">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Plans and server</h2>
       <p class="small">The public app should not ask people for an API key. Your server holds the key. These settings are for your test build. The server decides the real plan; this screen only sets the server address and shows the local test display until Play billing is wired in.</p>
@@ -316,12 +327,111 @@ function renderUsage(){
   $('usageText').textContent = 'AI answers used today: ' + u.count + ' of ' + limits[plan] + ' on the ' + planNames[plan] + ' plan.';
 }
 function setReply(text){ $('bryarReply').textContent = text; }
+let currentTab = 'home';
+const aiGuides = {
+  home:'Bryar host guide: choose the work — beat, song, video, picture, vault, study, search, or plans. I will stay with you in that part and process the next step.',
+  studio:'Beat guide: pick a DJ mix or tap steps. Kick and Snare carry the drums, Banjo gives the lead bounce, Guitar gives the acoustic drive, Bass holds the floor.',
+  song:'Song guide: title first, style second, lyrics third. Keep the opening announcement clean, then let the chorus carry the heart of the song.',
+  video:'Video guide: load the clip or picture, set the title, check the frame, then export the frame or prepare the full video step.',
+  picture:'Picture guide: load the picture, set brightness and contrast, add words only where they help, then save the finished picture.',
+  vaults:'Vault guide: write or speak the block, choose the vault and stamp, then file it. Sealed material stops before filing.',
+  library:'Study guide: ask from the cards first. Bryar checks the answer through love, wisdom, justice, and power under the conscience floor.',
+  browser:'Search guide: give Bryar the question, not just the site. Bryar frames the search and the summary in harmony with biblical principles.',
+  plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
+};
+function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',picture:'Picture',vaults:'Vaults',library:'Library',browser:'Browser',plans:'Plans'})[name] || name; }
+function collectContext(tab){
+  tab = tab || currentTab;
+  if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
+  if(tab === 'song') return 'Song Studio. Title: ' + ($('songTitle').value || 'Untitled') + '. Style: ' + $('songStyle').value.slice(0,220) + '. Lyrics characters: ' + $('songLyrics').value.length + '. Lyrics start: ' + $('songLyrics').value.slice(0,500);
+  if(tab === 'video') return 'Video. Title: ' + ($('videoTitle').value || 'none') + '. Status: ' + $('videoStatus').textContent;
+  if(tab === 'picture') return 'Picture. Brightness: ' + $('brightness').value + '. Contrast: ' + $('contrast').value + '. Words: ' + ($('picText').value || 'none') + '. Status: ' + $('picStatus').textContent;
+  if(tab === 'vaults') return 'Vaults. Blocks on device: ' + loadBlocks().length + '. Selected vault: ' + $('vaultName').value + '. Stamp: ' + $('vaultStamp').value + '. Draft text: ' + $('vaultText').value.slice(0,600);
+  if(tab === 'library') return 'Study Library. Cards: ' + library.map(x => x.title).join('; ');
+  if(tab === 'browser') return 'Browser. Address or search: ' + ($('browserUrl').value || 'none');
+  if(tab === 'plans') return 'Plans. Plan display: ' + getPlan() + '. Server set: ' + (getServer() ? 'yes' : 'no') + '. Usage: ' + $('usageText').textContent;
+  return 'Home. Phone status: ' + phoneStatusText();
+}
+function renderBryarQuick(){
+  $('bryarContext').textContent = 'Bryar AI host · ' + tabLabel(currentTab) + ' · guide, processor, assistant';
+  const actions = [['guide','Guide me'],['process','Process this'],['improve','Improve'],['next','Next step']];
+  $('bryarQuick').innerHTML = actions.map(a => '<button data-ai-action="' + a[0] + '" data-ai-context="' + currentTab + '">' + a[1] + '</button>').join('');
+  bindAiButtons();
+}
 function openTab(name){
+  currentTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  renderBryarQuick();
 }
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.open)));
+async function serverAsk(prompt){
+  const server = getServer();
+  if(!server) return null;
+  const plan = getPlan(); const usage = getUsage();
+  if(usage.count >= limits[plan]) return 'Daily answer limit reached on the ' + planNames[plan] + ' plan.';
+  const res = await fetch(server + '/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:prompt, plan:plan, deviceId:deviceId})});
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok) throw new Error(data.error || 'Server answer failed');
+  usage.count += 1; setUsage(usage);
+  return data.answer || 'The server answered with no text.';
+}
+function processOffline(tab, action){
+  const ctx = collectContext(tab);
+  if(action === 'guide') return aiGuides[tab] || aiGuides.home;
+  if(tab === 'studio'){
+    if(action === 'improve' || action === 'process'){ autoBeat(); return 'Bryar processed the beat: Auto made a working pattern with drums, banjo, guitar, and bass. Press Play, then tap any step to make it yours.'; }
+    return 'Next step: press Play. If the groove drags, raise tempo. If it rushes, lower tempo. Export WAV when it sits right.';
+  }
+  if(tab === 'song'){
+    const count = songSheet().length;
+    if(action === 'next') return 'Next step: copy the song sheet or save it to Vaults. The sheet is ' + count + ' characters.';
+    return 'Bryar processed the song sheet. Title: ' + ($('songTitle').value || 'Untitled') + '. Length: ' + count + ' characters. Keep the first announcement clean, make the chorus plain and strong, and save the sheet to Vaults when the words stand.';
+  }
+  if(tab === 'video'){
+    if(!$('videoTitle').value.trim()) $('videoTitle').value = 'from the man born in the mud';
+    return 'Bryar processed the video step. Title is set. Check the frame, export the frame with title, then prepare the full video from the same title and clip.';
+  }
+  if(tab === 'picture'){
+    $('brightness').value = 108; $('contrast').value = 112;
+    if(typeof drawPic === 'function') drawPic();
+    return 'Bryar processed the picture settings: brightness 108 and contrast 112 for a clearer first pass. Add words only if they help, then save the picture.';
+  }
+  if(tab === 'vaults'){
+    const text = $('vaultText').value.toLowerCase();
+    if(text.includes('song') || text.includes('lyric')) $('vaultName').value = 'Production';
+    else if(text.includes('study') || text.includes('scripture') || text.includes('ezekiel') || text.includes('revelation')) $('vaultName').value = 'Public Work';
+    else if(text.includes('math') || text.includes('number') || text.includes('year')) $('vaultName').value = 'Math';
+    return 'Bryar processed the block setup. Suggested vault: ' + $('vaultName').value + '. Stamp stays ' + $('vaultStamp').value + '. Review the words, then file the block.';
+  }
+  if(tab === 'library') return 'Bryar study process: start with the Week and the Sunset Day, then the Autumn Year, then the 5,880 Framework. Ask a question and Bryar checks it through love, wisdom, justice, and power.';
+  if(tab === 'browser') return 'Bryar search process: state the question plainly, open the strongest source first, and frame the summary in harmony with biblical principles. Current browser entry: ' + ($('browserUrl').value || 'none') + '.';
+  if(tab === 'plans') return 'Bryar setup process: save the server address, keep the API key on the server only, test one Bryar answer, then wire Play billing before public release.';
+  return 'Bryar processed this part. ' + ctx + ' Next step: choose the tool you want and I will guide it from there.';
+}
+async function aiAction(action, tab){
+  tab = tab || currentTab;
+  openTab(tab);
+  const prompt = 'You are Bryar inside Seraphiym Studio. Act as host, guide, processor, and assistant for this part of the app. Action: ' + action + '. Context: ' + collectContext(tab) + '. Give a plain, useful result. If the action is process or improve, give the processed result and the next step.';
+  setReply('Bryar is processing ' + tabLabel(tab) + '...');
+  try{
+    const answer = await serverAsk(prompt);
+    setReply(answer || processOffline(tab, action));
+  }catch(e){
+    setReply(processOffline(tab, action));
+  }
+  const note = $('aiNote-' + tab);
+  if(note) note.textContent = 'Bryar processed this part. The result is in the Bryar reply above.';
+}
+function bindAiButtons(){
+  document.querySelectorAll('[data-ai-action]').forEach(btn => {
+    if(btn.dataset.aiBound) return;
+    btn.dataset.aiBound = '1';
+    btn.addEventListener('click', () => aiAction(btn.dataset.aiAction, btn.dataset.aiContext || currentTab));
+  });
+}
+bindAiButtons(); renderBryarQuick();
 
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function loadBlocks(){ try{ return JSON.parse(localStorage.getItem('seraphiym_blocks') || '[]'); }catch(e){ return []; } }
@@ -487,7 +597,13 @@ async function askBryar(){
   }
   if(t.includes('phone status') || t.includes('system')){ setReply(phoneStatusText()); $('bryarInput').value=''; return; }
   if(t.startsWith('file:')){ if(fileBlock(q.slice(5), 'Production', '[INTERNAL]')) setReply('Filed in Vaults.'); $('bryarInput').value=''; return; }
-  if(t === 'help'){ setReply('Try: open song · open vaults · phone status · file: your note · or ask a study question after the server is connected.'); $('bryarInput').value=''; return; }
+  if(t === 'help'){ setReply('Try: guide me · process this · improve · next step · make a beat · open song · phone status · file: your note.'); $('bryarInput').value=''; return; }
+  if(t.includes('guide me')){ aiAction('guide', currentTab); $('bryarInput').value=''; return; }
+  if(t.includes('process this') || t === 'process'){ aiAction('process', currentTab); $('bryarInput').value=''; return; }
+  if(t.includes('improve')){ aiAction('improve', currentTab); $('bryarInput').value=''; return; }
+  if(t.includes('next step')){ aiAction('next', currentTab); $('bryarInput').value=''; return; }
+  if(t.includes('make a beat') || t.includes('auto beat')){ openTab('studio'); autoBeat(); setReply('Auto beat made in Beat Studio. Press Play.'); $('bryarInput').value=''; return; }
+  if(t.includes('dj mix')){ openTab('studio'); $('djBeat').click(); $('bryarInput').value=''; return; }
 
   const plan = getPlan();
   const usage = getUsage();
@@ -496,7 +612,7 @@ async function askBryar(){
     if(usage.count >= limits[plan]){ setReply('Daily answer limit reached on the ' + planNames[plan] + ' plan.'); return; }
     setReply('Bryar is asking the server...');
     try{
-      const res = await fetch(server + '/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:q, plan:plan, deviceId:deviceId})});
+      const res = await fetch(server + '/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({message:'Bryar context: ' + collectContext(currentTab) + '\nUser: ' + q, plan:plan, deviceId:deviceId})});
       const data = await res.json().catch(() => ({}));
       if(!res.ok) throw new Error(data.error || 'Server answer failed');
       usage.count += 1; setUsage(usage);
