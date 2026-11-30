@@ -103,10 +103,24 @@
   <section class="tab" id="tab-studio">
     <div class="card">
       <h2>Beat Studio</h2>
-      <p class="small">Tap steps on or off. This is the clean foundation beat maker for the fresh build.</p>
+      <p class="small">Tap steps on or off. Build your own beat, let Auto make one, or load a DJ mix with banjo, acoustic guitar, and drums.</p>
+      <label for="beatMix">Beat mix</label>
+      <select id="beatMix">
+        <option value="custom">Custom</option>
+        <option value="auto">Auto</option>
+        <option value="dj-southern">DJ: Southern Gothic</option>
+        <option value="dj-banjo">DJ: Banjo Bounce</option>
+        <option value="dj-acoustic">DJ: Acoustic Drive</option>
+        <option value="dj-drums">DJ: Drum Machine</option>
+        <option value="dj-slow">DJ: Slow Drag</option>
+      </select>
+      <div class="row" style="margin-top:10px">
+        <button id="autoBeat">Auto beat</button>
+        <button id="djBeat">DJ mix</button>
+      </div>
       <div id="beatGrid"></div>
       <label for="tempo">Tempo: <span id="tempoText">92</span> BPM</label>
-      <input id="tempo" type="range" min="60" max="140" value="92">
+      <input id="tempo" type="range" min="60" max="150" value="92">
       <div class="row" style="margin-top:10px">
         <button class="primary" id="playBeat">Play</button>
         <button id="stopBeat">Stop</button>
@@ -498,9 +512,17 @@ async function askBryar(){
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
 
-const tracks = ['Kick','Hat','Bass'];
-let pattern = {Kick:[1,0,0,0,1,0,0,0], Hat:[0,0,1,0,0,0,1,0], Bass:[1,0,0,1,0,0,1,0]};
-let audioCtx = null, beatTimer = null, beatStep = 0;
+const tracks = ['Kick','Snare','Hat','Bass','Banjo','Guitar'];
+let pattern = {Kick:[1,0,0,0,1,0,0,0], Snare:[0,0,0,0,1,0,0,0], Hat:[1,0,1,0,1,0,1,0], Bass:[1,0,0,1,0,0,1,0], Banjo:[0,1,0,1,0,1,0,0], Guitar:[1,0,1,0,0,1,0,1]};
+let audioCtx = null, beatTimer = null, beatStep = 0, beatBar = 0;
+const mixes = {
+  'dj-southern': {tempo:92, pattern:{Kick:[1,0,0,0,1,0,0,0], Snare:[0,0,0,0,1,0,0,0], Hat:[1,0,1,0,1,0,1,0], Bass:[1,0,0,1,0,0,1,0], Banjo:[0,1,0,1,0,1,0,0], Guitar:[1,0,1,0,0,1,0,1]}},
+  'dj-banjo': {tempo:112, pattern:{Kick:[1,0,0,1,1,0,0,0], Snare:[0,0,1,0,0,0,1,0], Hat:[1,1,0,1,1,0,1,1], Bass:[1,0,1,0,1,0,1,0], Banjo:[1,1,0,1,0,1,1,0], Guitar:[0,0,1,0,0,0,1,0]}},
+  'dj-acoustic': {tempo:104, pattern:{Kick:[1,0,0,0,1,0,0,0], Snare:[0,0,0,0,1,0,0,1], Hat:[0,1,1,0,0,1,1,0], Bass:[1,0,0,0,1,0,0,0], Banjo:[0,0,1,0,0,0,1,0], Guitar:[1,1,0,1,1,0,1,1]}},
+  'dj-drums': {tempo:124, pattern:{Kick:[1,0,0,1,0,0,1,0], Snare:[0,0,1,0,0,0,1,1], Hat:[1,1,1,1,1,1,1,1], Bass:[1,0,1,0,0,1,0,1], Banjo:[0,0,0,1,0,0,0,1], Guitar:[1,0,0,0,1,0,0,0]}},
+  'dj-slow': {tempo:72, pattern:{Kick:[1,0,0,0,0,0,1,0], Snare:[0,0,0,0,1,0,0,0], Hat:[0,0,1,0,0,0,1,0], Bass:[1,0,0,0,0,1,0,0], Banjo:[0,0,0,1,0,0,0,0], Guitar:[1,0,0,1,0,0,1,0]}}
+};
+function clonePattern(p){ const out = {}; tracks.forEach(tr => out[tr] = p[tr].slice()); return out; }
 function buildBeat(){
   $('beatGrid').innerHTML = tracks.map(track =>
     '<div class="beat-row"><strong>' + track + '</strong>' + pattern[track].map((on,i) =>
@@ -510,28 +532,73 @@ function buildBeat(){
   document.querySelectorAll('.step').forEach(b => b.addEventListener('click', () => {
     const tr = b.dataset.track, st = Number(b.dataset.step);
     pattern[tr][st] = pattern[tr][st] ? 0 : 1;
+    $('beatMix').value = 'custom';
     buildBeat();
   }));
 }
-function playSound(track){
+function applyMix(name){
+  if(name === 'auto'){ autoBeat(); return; }
+  const mix = mixes[name];
+  if(!mix) return;
+  pattern = clonePattern(mix.pattern);
+  $('tempo').value = mix.tempo;
+  $('tempoText').textContent = mix.tempo;
+  buildBeat();
+  $('beatStatus').textContent = $('beatMix').selectedOptions[0].textContent + ' loaded. Press Play.';
+  if(beatTimer) playBeat();
+}
+function autoBeat(){
+  const names = Object.keys(mixes);
+  const base = clonePattern(mixes[names[Math.floor(Math.random() * names.length)]].pattern);
+  tracks.forEach(tr => { for(let i=0;i<8;i++){ if(Math.random() < .12) base[tr][i] = base[tr][i] ? 0 : 1; } });
+  pattern = base;
+  $('beatMix').value = 'auto';
+  buildBeat();
+  $('beatStatus').textContent = 'Auto beat made. Press Play or tap steps to change it.';
+  if(beatTimer) playBeat();
+}
+function noiseBuffer(ctx){
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * .25, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+function synth(ctx, track, when, step){
+  const gain = ctx.createGain(); gain.connect(ctx.destination);
+  const banjoNotes = [392,440,523.25,587.33,659.25,587.33,523.25,440];
+  const guitarNotes = [196,220,261.63,329.63,261.63,220,196,164.81];
+  if(track === 'Kick'){
+    const osc = ctx.createOscillator(); osc.connect(gain);
+    osc.frequency.setValueAtTime(150, when); osc.frequency.exponentialRampToValueAtTime(45, when + .12);
+    gain.gain.setValueAtTime(.9, when); gain.gain.exponentialRampToValueAtTime(.001, when + .16);
+    osc.start(when); osc.stop(when + .17); return;
+  }
+  if(track === 'Snare' || track === 'Hat'){
+    const src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter(); filter.type = track === 'Hat' ? 'highpass' : 'bandpass'; filter.frequency.value = track === 'Hat' ? 6500 : 1800;
+    src.connect(filter); filter.connect(gain);
+    gain.gain.setValueAtTime(track === 'Hat' ? .16 : .42, when); gain.gain.exponentialRampToValueAtTime(.001, when + (track === 'Hat' ? .05 : .13));
+    src.start(when); src.stop(when + .16); return;
+  }
+  const osc = ctx.createOscillator(); osc.connect(gain);
+  if(track === 'Bass'){ osc.type = 'sawtooth'; osc.frequency.setValueAtTime(step % 4 === 3 ? 65.41 : 55, when); gain.gain.setValueAtTime(.32, when); gain.gain.exponentialRampToValueAtTime(.001, when + .18); }
+  if(track === 'Banjo'){ osc.type = 'triangle'; osc.frequency.setValueAtTime(banjoNotes[step], when); gain.gain.setValueAtTime(.28, when); gain.gain.exponentialRampToValueAtTime(.001, when + .14); }
+  if(track === 'Guitar'){ osc.type = 'sawtooth'; osc.frequency.setValueAtTime(guitarNotes[step], when); gain.gain.setValueAtTime(.16, when); gain.gain.exponentialRampToValueAtTime(.001, when + .22); }
+  osc.start(when); osc.stop(when + .24);
+}
+function playSound(track, step){
   if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const now = audioCtx.currentTime;
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  if(track === 'Kick'){ osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(45, now + .12); gain.gain.setValueAtTime(.9, now); }
-  if(track === 'Hat'){ osc.type = 'square'; osc.frequency.setValueAtTime(6500, now); gain.gain.setValueAtTime(.16, now); }
-  if(track === 'Bass'){ osc.type = 'sawtooth'; osc.frequency.setValueAtTime(55, now); gain.gain.setValueAtTime(.35, now); }
-  gain.gain.exponentialRampToValueAtTime(.001, now + .16);
-  osc.start(now); osc.stop(now + .17);
+  synth(audioCtx, track, audioCtx.currentTime, step);
 }
 function playBeat(){
   stopBeat();
-  beatStep = 0;
+  beatStep = 0; beatBar = 0;
   const tick = () => {
-    tracks.forEach(tr => { if(pattern[tr][beatStep]) playSound(tr); });
+    tracks.forEach(tr => { if(pattern[tr][beatStep]) playSound(tr, beatStep); });
+    if($('beatMix').value.startsWith('dj-') && beatBar % 4 === 3 && beatStep === 7){ playSound('Snare', beatStep); playSound('Hat', beatStep); }
     $('beatStatus').textContent = 'Playing step ' + (beatStep + 1) + ' of 8.';
     beatStep = (beatStep + 1) % 8;
+    if(beatStep === 0) beatBar++;
   };
   tick();
   beatTimer = setInterval(tick, 60000 / Number($('tempo').value) / 2);
@@ -540,17 +607,11 @@ function stopBeat(){ if(beatTimer) clearInterval(beatTimer); beatTimer = null; $
 $('tempo').addEventListener('input', () => { $('tempoText').textContent = $('tempo').value; if(beatTimer) playBeat(); });
 $('playBeat').addEventListener('click', playBeat);
 $('stopBeat').addEventListener('click', stopBeat);
-$('clearBeat').addEventListener('click', () => { tracks.forEach(tr => pattern[tr] = [0,0,0,0,0,0,0,0]); buildBeat(); });
-function renderSound(ctx, track, when){
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.connect(gain); gain.connect(ctx.destination);
-  if(track === 'Kick'){ osc.frequency.setValueAtTime(150, when); osc.frequency.exponentialRampToValueAtTime(45, when + .12); gain.gain.setValueAtTime(.9, when); }
-  if(track === 'Hat'){ osc.type = 'square'; osc.frequency.setValueAtTime(6500, when); gain.gain.setValueAtTime(.16, when); }
-  if(track === 'Bass'){ osc.type = 'sawtooth'; osc.frequency.setValueAtTime(55, when); gain.gain.setValueAtTime(.35, when); }
-  gain.gain.exponentialRampToValueAtTime(.001, when + .16);
-  osc.start(when); osc.stop(when + .17);
-}
+$('clearBeat').addEventListener('click', () => { tracks.forEach(tr => pattern[tr] = [0,0,0,0,0,0,0,0]); $('beatMix').value = 'custom'; buildBeat(); });
+$('beatMix').addEventListener('change', () => applyMix($('beatMix').value));
+$('autoBeat').addEventListener('click', autoBeat);
+$('djBeat').addEventListener('click', () => { const names = Object.keys(mixes); const name = names[Math.floor(Math.random() * names.length)]; $('beatMix').value = name; applyMix(name); });
+function renderSound(ctx, track, when, step){ synth(ctx, track, when, step); }
 function bufferToWav(buffer){
   const ch = buffer.getChannelData(0);
   const out = new DataView(new ArrayBuffer(44 + ch.length * 2));
@@ -562,7 +623,7 @@ function bufferToWav(buffer){
 $('exportBeat').addEventListener('click', async () => {
   const stepDur = 60 / Number($('tempo').value) / 2;
   const ctx = new OfflineAudioContext(1, Math.ceil(44100 * stepDur * 16), 44100);
-  for(let bar=0;bar<2;bar++){ for(let step=0;step<8;step++){ tracks.forEach(tr => { if(pattern[tr][step]) renderSound(ctx, tr, (bar*8+step)*stepDur); }); } }
+  for(let bar=0;bar<2;bar++){ for(let step=0;step<8;step++){ tracks.forEach(tr => { if(pattern[tr][step]) renderSound(ctx, tr, (bar*8+step)*stepDur, step); }); } }
   const rendered = await ctx.startRendering();
   saveBlobFile('seraphiym-beat.wav', bufferToWav(rendered));
   $('beatStatus').textContent = 'Beat WAV sent to Downloads.';
