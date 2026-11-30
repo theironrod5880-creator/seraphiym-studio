@@ -212,6 +212,14 @@
       <h2>Video</h2>
       <p class="small">Load a clip or picture to preview it in the page. Full export tools belong in the next build phase.</p>
       <input id="videoFile" type="file" accept="*/*">
+      <input id="videoCameraFile" type="file" accept="video/*" capture="environment" style="display:none">
+      <div class="row" style="margin-top:10px">
+        <button id="useVideoCamera">Use device camera</button>
+        <button id="startVideoCamera">Start live camera</button>
+        <button id="recordVideoCamera">Record video</button>
+        <button id="stopVideoCamera">Stop camera</button>
+        <button id="saveRecordedVideo">Save recorded video</button>
+      </div>
       <label for="videoTitle">Title on screen</label>
       <input id="videoTitle" placeholder="Video title">
       <div style="margin-top:12px">
@@ -228,6 +236,14 @@
     <div class="card">
       <h2>Picture Editor</h2>
       <input id="pictureFile" type="file" accept="*/*">
+      <input id="pictureCameraFile" type="file" accept="image/*" capture="environment" style="display:none">
+      <div class="row" style="margin-top:10px">
+        <button id="usePictureCamera">Use device camera</button>
+        <button id="startPictureCamera">Start live camera</button>
+        <button id="takePhoto">Take photo</button>
+        <button id="stopPictureCamera">Stop camera</button>
+      </div>
+      <video id="cameraPreview" playsinline style="display:none;width:100%;margin-top:12px"></video>
       <canvas id="picCanvas" width="900" height="600" style="margin-top:12px"></canvas>
       <label for="brightness">Brightness</label>
       <input id="brightness" type="range" min="50" max="160" value="100">
@@ -950,18 +966,88 @@ $('exportFrame').addEventListener('click', () => {
   if(title){ ctx.fillStyle = 'rgba(0,0,0,.62)'; ctx.fillRect(0, c.height-110, c.width, 110); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 44px system-ui'; ctx.fillText(title, 36, c.height-42); }
   c.toBlob(blob => { if(blob){ saveBlobFile('seraphiym-frame.png', blob); $('videoStatus').textContent = 'Frame sent to Downloads.'; } }, 'image/png');
 });
-$('videoFile').addEventListener('change', () => {
-  const f = $('videoFile').files[0];
+
+let cameraStream = null, cameraRecorder = null, cameraChunks = [], recordedVideoBlob = null;
+function requestCameraPermission(statusId){
+  if(window.AndroidPermissions && AndroidPermissions.requestCamera){
+    const r = AndroidPermissions.requestCamera();
+    if(r === 'requested'){ $(statusId).textContent = 'Allow camera permission, then tap the camera button again.'; return false; }
+  }
+  return true;
+}
+function loadVideoFileObject(f){
   if(!f) return;
   const url = URL.createObjectURL(f);
   const name = f.name.toLowerCase();
   if(f.type.startsWith('video') || name.endsWith('.mp4') || name.endsWith('.webm') || name.endsWith('.mov')){
-    $('videoPreview').src = url; $('videoPreview').style.display = 'block'; $('videoImage').style.display = 'none';
+    $('videoPreview').srcObject = null; $('videoPreview').src = url; $('videoPreview').style.display = 'block'; $('videoImage').style.display = 'none';
   }else{
     $('videoImage').src = url; $('videoImage').style.display = 'block'; $('videoPreview').style.display = 'none';
   }
   $('videoStatus').textContent = 'Loaded: ' + f.name + ($('videoTitle').value.trim() ? ' · Title: ' + $('videoTitle').value.trim() : '');
-});
+}
+function loadPictureFileObject(f){
+  if(!f) return;
+  const img = new Image();
+  img.onload = () => { picImage = img; drawPic(); $('picStatus').textContent = 'Loaded: ' + f.name; };
+  img.src = URL.createObjectURL(f);
+}
+async function startCamera(kind){
+  const statusId = kind === 'video' ? 'videoStatus' : 'picStatus';
+  if(!requestCameraPermission(statusId)) return;
+  try{
+    stopCamera();
+    cameraStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}, audio:kind === 'video'});
+    if(kind === 'video'){
+      $('videoPreview').srcObject = cameraStream; $('videoPreview').style.display = 'block'; $('videoImage').style.display = 'none'; $('videoPreview').play();
+      $('videoStatus').textContent = 'Camera live. Tap Record video, or Export frame with title.';
+    }else{
+      $('cameraPreview').srcObject = cameraStream; $('cameraPreview').style.display = 'block'; $('cameraPreview').play();
+      $('picStatus').textContent = 'Camera live. Tap Take photo.';
+    }
+  }catch(e){ $(statusId).textContent = 'Camera could not start here. Use the device camera button or load a file.'; }
+}
+function stopCamera(){
+  if(cameraRecorder && cameraRecorder.state !== 'inactive') cameraRecorder.stop();
+  if(cameraStream){ cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+  if($('cameraPreview')){ $('cameraPreview').srcObject = null; $('cameraPreview').style.display = 'none'; }
+  if($('videoPreview') && $('videoPreview').srcObject) $('videoPreview').srcObject = null;
+}
+function recordCameraVideo(){
+  if(!cameraStream){ $('videoStatus').textContent = 'Start live camera first.'; return; }
+  cameraChunks = [];
+  cameraRecorder = new MediaRecorder(cameraStream);
+  cameraRecorder.ondataavailable = e => { if(e.data.size) cameraChunks.push(e.data); };
+  cameraRecorder.onstop = () => {
+    recordedVideoBlob = new Blob(cameraChunks, {type:'video/webm'});
+    $('videoPreview').srcObject = null; $('videoPreview').src = URL.createObjectURL(recordedVideoBlob); $('videoPreview').style.display = 'block';
+    $('videoStatus').textContent = 'Recorded camera video ready. Save it or export a frame.';
+  };
+  cameraRecorder.start();
+  $('videoStatus').textContent = 'Recording camera video. Tap Stop camera to finish.';
+}
+function takeCameraPhoto(){
+  const v = $('cameraPreview');
+  if(!cameraStream || !v.videoWidth){ $('picStatus').textContent = 'Start live camera first.'; return; }
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+  const img = new Image();
+  img.onload = () => { picImage = img; drawPic(); $('picStatus').textContent = 'Camera photo loaded into the editor.'; };
+  img.src = c.toDataURL('image/png');
+}
+$('videoCameraFile').addEventListener('change', () => loadVideoFileObject($('videoCameraFile').files[0]));
+$('useVideoCamera').addEventListener('click', () => { if(requestCameraPermission('videoStatus')) $('videoCameraFile').click(); });
+$('startVideoCamera').addEventListener('click', () => startCamera('video'));
+$('recordVideoCamera').addEventListener('click', recordCameraVideo);
+$('stopVideoCamera').addEventListener('click', () => { stopCamera(); $('videoStatus').textContent = 'Camera stopped.'; });
+$('saveRecordedVideo').addEventListener('click', () => { if(recordedVideoBlob){ saveBlobFile('seraphiym-camera-video.webm', recordedVideoBlob); $('videoStatus').textContent = 'Camera video sent to Downloads.'; } else $('videoStatus').textContent = 'Record a camera video first.'; });
+$('pictureCameraFile').addEventListener('change', () => loadPictureFileObject($('pictureCameraFile').files[0]));
+$('usePictureCamera').addEventListener('click', () => { if(requestCameraPermission('picStatus')) $('pictureCameraFile').click(); });
+$('startPictureCamera').addEventListener('click', () => startCamera('picture'));
+$('takePhoto').addEventListener('click', takeCameraPhoto);
+$('stopPictureCamera').addEventListener('click', () => { stopCamera(); $('picStatus').textContent = 'Camera stopped.'; });
+
+$('videoFile').addEventListener('change', () => loadVideoFileObject($('videoFile').files[0]));
 
 let picImage = null, picRotation = 0, picFlip = false, picOverlay = '';
 function drawPic(){
@@ -981,13 +1067,7 @@ function drawPic(){
   ctx.filter = 'none';
   if(picOverlay){ ctx.fillStyle = 'rgba(0,0,0,.58)'; ctx.fillRect(0, c.height-74, c.width, 74); ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px system-ui'; ctx.fillText(picOverlay, 24, c.height-26); }
 }
-$('pictureFile').addEventListener('change', () => {
-  const f = $('pictureFile').files[0];
-  if(!f) return;
-  const img = new Image();
-  img.onload = () => { picImage = img; drawPic(); $('picStatus').textContent = 'Loaded: ' + f.name; };
-  img.src = URL.createObjectURL(f);
-});
+$('pictureFile').addEventListener('change', () => loadPictureFileObject($('pictureFile').files[0]));
 $('rotatePic').addEventListener('click', () => { picRotation = (picRotation + 90) % 360; drawPic(); });
 $('flipPic').addEventListener('click', () => { picFlip = !picFlip; drawPic(); });
 $('drawPicText').addEventListener('click', () => { picOverlay = $('picText').value.trim(); drawPic(); });

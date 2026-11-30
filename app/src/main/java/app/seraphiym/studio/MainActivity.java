@@ -83,6 +83,19 @@ public class MainActivity extends Activity {
         public boolean micGranted() {
             return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         }
+
+        @JavascriptInterface
+        public String requestCamera() {
+            if (Build.VERSION.SDK_INT < 23) return "granted";
+            if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return "granted";
+            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 8));
+            return "requested";
+        }
+
+        @JavascriptInterface
+        public boolean cameraGranted() {
+            return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        }
     }
 
     public class SystemBridge {
@@ -162,10 +175,17 @@ public class MainActivity extends Activity {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
                 boolean micGranted = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-                if (micGranted) {
+                boolean cameraGranted = Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                boolean needsCamera = false;
+                boolean needsMic = false;
+                for (String resource : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) needsCamera = true;
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) needsMic = true;
+                }
+                if ((!needsCamera || cameraGranted) && (!needsMic || micGranted)) {
                     request.grant(request.getResources());
                 } else {
-                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7);
+                    requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 8);
                     request.deny();
                 }
             }
