@@ -73,6 +73,7 @@
   <button data-tab="picture">Picture</button>
   <button data-tab="vaults">Vaults</button>
   <button data-tab="library">Library</button>
+  <button data-tab="ebooks">Ebooks</button>
   <button data-tab="browser">Browser</button>
   <button data-tab="plans">Plans</button>
   <button data-tab="settings">Settings</button>
@@ -563,6 +564,81 @@
       <p id="adminModeStatus" class="small"></p>
     </div>
   </section>
+  <section class="tab" id="tab-ebooks">
+    <div class="card ai-panel"><h3>Bryar AI Ebook and Document Processor</h3><p class="small">Bryar can guide ebook reading, process document formatting, improve text layout, and name the next export step.</p><div class="row"><button data-ai-action="guide" data-ai-context="ebooks">Guide me</button><button data-ai-action="process" data-ai-context="ebooks">Process this</button><button data-ai-action="improve" data-ai-context="ebooks">Improve</button><button data-ai-action="next" data-ai-context="ebooks">Next step</button></div><p class="small ai-context-note" id="aiNote-ebooks">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="card">
+      <h2>Ebooks</h2>
+      <label for="ebookFile">Import ebook or document</label>
+      <input id="ebookFile" type="file" accept=".epub,.txt,.md,.html,.htm,text/plain,text/html">
+      <label for="ebookTitle">Ebook title</label>
+      <input id="ebookTitle" placeholder="Book title">
+      <label for="ebookAuthor">Author</label>
+      <input id="ebookAuthor" placeholder="Praise Jah Productions">
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="addDocumentAsEbook">Add document as ebook</button>
+        <button id="exportEpub">Export EPUB</button>
+      </div>
+      <p id="ebookStatus" class="small">Import EPUB, TXT, MD, or HTML, or write a document below.</p>
+      <div id="ebookList"></div>
+    </div>
+    <div class="card">
+      <h3>Ebook Reader</h3>
+      <div class="row">
+        <button id="readerPrev">Previous page</button>
+        <button id="readerNext">Next page</button>
+        <select id="readerTheme" style="flex:1 1 140px;width:auto"><option value="dark">Dark</option><option value="light">Light</option><option value="sepia">Sepia</option></select>
+      </div>
+      <label for="readerSize">Reader text size</label>
+      <input id="readerSize" type="range" min="14" max="28" value="18">
+      <p id="readerMeta" class="small">No ebook open.</p>
+      <div id="readerPage" class="block" style="white-space:pre-wrap;line-height:1.65;min-height:260px">Open an ebook to read it here.</div>
+    </div>
+    <div class="card">
+      <h3>Text Editor and Document Formatting</h3>
+      <label for="docTitle">Document title</label>
+      <input id="docTitle" placeholder="Document title">
+      <label for="docAuthor">Document author</label>
+      <input id="docAuthor" placeholder="Praise Jah Productions">
+      <div class="row">
+        <button data-format="heading">Heading</button>
+        <button data-format="bold">Bold</button>
+        <button data-format="italic">Italic</button>
+        <button data-format="quote">Quote</button>
+        <button data-format="list">List</button>
+        <button data-format="pagebreak">Page break</button>
+      </div>
+      <label for="docText">Document text</label>
+      <textarea id="docText" rows="14" placeholder="Write or paste the document text here."></textarea>
+      <div class="row">
+        <select id="docFont" style="flex:1 1 150px;width:auto"><option value="Georgia, serif">Book serif</option><option value="system-ui, sans-serif">Clean sans</option><option value="Verdana, sans-serif">Readable</option><option value="Courier New, monospace">Typewriter</option></select>
+        <select id="docAlign" style="flex:1 1 130px;width:auto"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option><option value="justify">Justify</option></select>
+        <select id="docTheme" style="flex:1 1 130px;width:auto"><option value="dark">Dark page</option><option value="light">Light page</option><option value="sepia">Sepia page</option></select>
+      </div>
+      <label for="docSize">Document text size</label>
+      <input id="docSize" type="range" min="14" max="28" value="18">
+      <label for="docLine">Line spacing</label>
+      <input id="docLine" type="range" min="12" max="24" value="17">
+      <div class="row">
+        <input id="findText" placeholder="Find" style="flex:1 1 140px;width:auto">
+        <input id="replaceText" placeholder="Replace" style="flex:1 1 140px;width:auto">
+        <button id="replaceAllText">Replace all</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="cleanDocument">Clean spacing</button>
+        <button id="titleCaseDocument">Title Case</button>
+        <button id="upperDocument">UPPERCASE</button>
+        <button id="lowerDocument">lowercase</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="saveDocumentVault">Save to Vaults</button>
+        <button id="downloadDocumentTxt">Download TXT</button>
+        <button id="downloadDocumentHtml">Download HTML</button>
+      </div>
+      <p id="docStatus" class="small"></p>
+      <h4>Formatted preview</h4>
+      <div id="docPreview" class="block"></div>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -618,9 +694,10 @@ const aiGuides = {
   vaults:'Vault guide: write or speak the block, choose the vault and stamp, then file it. Sealed material stops before filing.',
   library:'Study guide: ask from the cards first. Bryar checks the answer through love, wisdom, justice, and power under the conscience floor.',
   browser:'Search guide: give Bryar the question, not just the site. Bryar frames the search and the summary in harmony with biblical principles.',
+  ebooks:'Ebook guide: import EPUB, TXT, MD, or HTML, read in the reader, edit the document text, format the preview, then export EPUB, HTML, or TXT.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',picture:'Picture',vaults:'Vaults',library:'Library',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -873,7 +950,7 @@ async function askBryar(){
   const q = $('bryarInput').value.trim();
   if(!q) return;
   const t = q.toLowerCase();
-  const tabs = ['home','studio','song','video','picture','vaults','library','browser','plans','settings'];
+  const tabs = ['home','studio','song','video','picture','vaults','library','ebooks','browser','plans','settings'];
   for(const name of tabs){
     if(t === name || t.includes('open ' + name) || t.includes('go to ' + name)){ openTab(name); setReply('Opened ' + name + '.'); $('bryarInput').value=''; return; }
   }
@@ -1482,6 +1559,183 @@ $('openAdminPage').addEventListener('click', () => { openTab('plans'); showAccou
 $('settingsResetUsage').addEventListener('click', () => { setUsage({date:todayKey(), count:0}); renderAccountPages(); $('adminModeStatus').textContent = "Today's usage reset."; });
 $('settingsExportSettings').addEventListener('click', () => { const data = {account:loadAccountSettings(), plan:getPlan(), server:getServer(), usage:getUsage(), adminMode:adminModeOn(), wallpaper:localStorage.getItem('seraphiym_wallpaper') ? 'set' : 'default'}; saveTextFile('seraphiym-settings-export.json', JSON.stringify(data, null, 2)); $('adminModeStatus').textContent = 'Settings exported. No API key included.'; });
 applyWallpaper(); renderBasicAccount(); renderAdminMode();
+
+
+let currentEbookId = localStorage.getItem('seraphiym_current_ebook') || '';
+let readerPageIndex = 0;
+function loadEbooks(){ try{ return JSON.parse(localStorage.getItem('seraphiym_ebooks') || '[]'); }catch(e){ return []; } }
+function saveEbooks(list){ localStorage.setItem('seraphiym_ebooks', JSON.stringify(list)); renderEbooks(); }
+function currentEbook(){ return loadEbooks().find(b => b.id === currentEbookId) || null; }
+function splitReaderPages(text){
+  const paras = String(text || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+  const pages = []; let page = '';
+  paras.forEach(p => { if((page + '\n\n' + p).length > 2400 && page){ pages.push(page); page = p; } else page = page ? page + '\n\n' + p : p; });
+  if(page) pages.push(page);
+  return pages.length ? pages : [''];
+}
+function renderEbooks(){
+  const list = loadEbooks();
+  $('ebookList').innerHTML = list.map(b => '<div class="block"><strong>' + escapeHtml(b.title) + '</strong><br><span class="small">' + escapeHtml(b.author || '') + ' · ' + b.text.length.toLocaleString() + ' characters</span><br><br><button data-open-ebook="' + b.id + '">Read</button> <button data-edit-ebook="' + b.id + '">Edit</button> <button data-delete-ebook="' + b.id + '">Delete</button></div>').join('') || '<p class="small">No ebooks saved yet.</p>';
+  document.querySelectorAll('[data-open-ebook]').forEach(btn => btn.addEventListener('click', () => openEbook(btn.dataset.openEbook)));
+  document.querySelectorAll('[data-edit-ebook]').forEach(btn => btn.addEventListener('click', () => editEbook(btn.dataset.editEbook)));
+  document.querySelectorAll('[data-delete-ebook]').forEach(btn => btn.addEventListener('click', () => { saveEbooks(loadEbooks().filter(b => b.id !== btn.dataset.deleteEbook)); $('ebookStatus').textContent = 'Ebook deleted.'; }));
+  renderReader();
+}
+function openEbook(id){ currentEbookId = id; readerPageIndex = 0; localStorage.setItem('seraphiym_current_ebook', id); renderReader(); }
+function editEbook(id){ const b = loadEbooks().find(x => x.id === id); if(!b) return; $('docTitle').value = b.title; $('docAuthor').value = b.author || ''; $('docText').value = b.text; $('ebookTitle').value = b.title; $('ebookAuthor').value = b.author || ''; renderDocPreview(); $('ebookStatus').textContent = 'Ebook loaded into the document editor.'; }
+function renderReader(){
+  const b = currentEbook();
+  const themes = {dark:{bg:'#0b0918',fg:'#f4f0ff'}, light:{bg:'#ffffff',fg:'#111827'}, sepia:{bg:'#f4ecd8',fg:'#3f2d20'}};
+  const theme = themes[$('readerTheme').value] || themes.dark;
+  $('readerPage').style.background = theme.bg; $('readerPage').style.color = theme.fg; $('readerPage').style.fontSize = $('readerSize').value + 'px';
+  if(!b){ $('readerMeta').textContent = 'No ebook open.'; $('readerPage').textContent = 'Open an ebook to read it here.'; return; }
+  const pages = splitReaderPages(b.text);
+  readerPageIndex = Math.max(0, Math.min(readerPageIndex, pages.length - 1));
+  $('readerMeta').textContent = b.title + ' · Page ' + (readerPageIndex + 1) + ' of ' + pages.length;
+  $('readerPage').textContent = pages[readerPageIndex];
+}
+$('readerPrev').addEventListener('click', () => { readerPageIndex--; renderReader(); });
+$('readerNext').addEventListener('click', () => { readerPageIndex++; renderReader(); });
+$('readerTheme').addEventListener('change', renderReader);
+$('readerSize').addEventListener('input', renderReader);
+function htmlToText(html){
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script,style').forEach(el => el.remove());
+  doc.querySelectorAll('h1,h2,h3,h4,p,li,br').forEach(el => { el.insertAdjacentText('beforebegin', '\n\n'); });
+  return (doc.body ? doc.body.textContent : '').replace(/\n{3,}/g,'\n\n').trim();
+}
+async function inflateRaw(bytes){
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function extractEpubText(buffer){
+  const view = new DataView(buffer); const bytes = new Uint8Array(buffer);
+  let eocd = -1;
+  for(let i = bytes.length - 22; i >= 0; i--){ if(view.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
+  if(eocd < 0) throw new Error('EPUB directory not found');
+  const count = view.getUint16(eocd + 10, true); let off = view.getUint32(eocd + 16, true);
+  const decoder = new TextDecoder('utf-8'); const parts = [];
+  for(let n=0;n<count;n++){
+    if(view.getUint32(off, true) !== 0x02014b50) break;
+    const method = view.getUint16(off + 10, true);
+    const compSize = view.getUint32(off + 20, true);
+    const nameLen = view.getUint16(off + 28, true); const extraLen = view.getUint16(off + 30, true); const commentLen = view.getUint16(off + 32, true);
+    const localOff = view.getUint32(off + 42, true);
+    const name = decoder.decode(bytes.slice(off + 46, off + 46 + nameLen));
+    if(/\.(xhtml|html|htm)$/i.test(name)){
+      const lNameLen = view.getUint16(localOff + 26, true); const lExtraLen = view.getUint16(localOff + 28, true);
+      const dataStart = localOff + 30 + lNameLen + lExtraLen;
+      const comp = bytes.slice(dataStart, dataStart + compSize);
+      const raw = method === 0 ? comp : await inflateRaw(comp);
+      parts.push(htmlToText(decoder.decode(raw)));
+    }
+    off += 46 + nameLen + extraLen + commentLen;
+  }
+  return parts.filter(Boolean).join('\n\n---\n\n');
+}
+async function importEbookFile(){
+  const f = $('ebookFile').files[0]; if(!f) return;
+  try{
+    let text = '';
+    if(/\.epub$/i.test(f.name)) text = await extractEpubText(await f.arrayBuffer());
+    else if(/\.(html|htm)$/i.test(f.name)) text = htmlToText(await f.text());
+    else text = await f.text();
+    const title = $('ebookTitle').value.trim() || f.name.replace(/\.[^.]+$/, '');
+    const author = $('ebookAuthor').value.trim() || 'Praise Jah Productions';
+    const book = {id:'book-' + Date.now().toString(36), title:title, author:author, text:text, date:new Date().toISOString(), source:f.name};
+    const list = loadEbooks(); list.unshift(book); currentEbookId = book.id; localStorage.setItem('seraphiym_current_ebook', currentEbookId); saveEbooks(list);
+    $('docTitle').value = title; $('docAuthor').value = author; $('docText').value = text; renderDocPreview();
+    $('ebookStatus').textContent = 'Imported: ' + title;
+  }catch(e){ $('ebookStatus').textContent = 'That ebook could not be read here. Try EPUB, TXT, MD, or HTML.'; }
+}
+$('ebookFile').addEventListener('change', importEbookFile);
+$('addDocumentAsEbook').addEventListener('click', () => {
+  const title = $('ebookTitle').value.trim() || $('docTitle').value.trim() || 'Untitled';
+  const author = $('ebookAuthor').value.trim() || $('docAuthor').value.trim() || 'Praise Jah Productions';
+  const text = $('docText').value.trim();
+  if(!text){ $('ebookStatus').textContent = 'Write or import document text first.'; return; }
+  const book = {id:'book-' + Date.now().toString(36), title:title, author:author, text:text, date:new Date().toISOString(), source:'document'};
+  const list = loadEbooks(); list.unshift(book); currentEbookId = book.id; localStorage.setItem('seraphiym_current_ebook', currentEbookId); saveEbooks(list);
+  $('ebookStatus').textContent = 'Saved as ebook: ' + title;
+});
+function insertDocFormat(kind){
+  const ta = $('docText'); const start = ta.selectionStart; const end = ta.selectionEnd; const sel = ta.value.slice(start,end) || 'Text';
+  let insert = sel;
+  if(kind === 'heading') insert = '\n\n# ' + sel + '\n\n';
+  if(kind === 'bold') insert = '**' + sel + '**';
+  if(kind === 'italic') insert = '*' + sel + '*';
+  if(kind === 'quote') insert = '\n\n> ' + sel + '\n\n';
+  if(kind === 'list') insert = '\n\n- ' + sel + '\n';
+  if(kind === 'pagebreak') insert = '\n\n---\n\n';
+  ta.setRangeText(insert, start, end, 'end'); ta.focus(); renderDocPreview();
+}
+document.querySelectorAll('[data-format]').forEach(btn => btn.addEventListener('click', () => insertDocFormat(btn.dataset.format)));
+function markdownLite(text){
+  return escapeHtml(text).split(/\n\s*\n/).map(block => {
+    const t = block.trim();
+    if(t === '---') return '<hr>';
+    if(t.startsWith('# ')) return '<h2>' + t.slice(2) + '</h2>';
+    if(t.startsWith('> ')) return '<blockquote>' + t.slice(2) + '</blockquote>';
+    if(t.startsWith('- ')) return '<ul>' + t.split('\n').map(line => '<li>' + line.replace(/^-\s*/,'') + '</li>').join('') + '</ul>';
+    return '<p>' + t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>') + '</p>';
+  }).join('');
+}
+function documentHtml(){
+  const title = $('docTitle').value.trim() || 'Untitled';
+  const author = $('docAuthor').value.trim() || 'Praise Jah Productions';
+  return '<!doctype html><html><head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title><style>body{font-family:' + $('docFont').value + ';font-size:' + $('docSize').value + 'px;line-height:' + (Number($('docLine').value)/10) + ';text-align:' + $('docAlign').value + ';max-width:760px;margin:40px auto;padding:24px}h1{text-align:center}.author{text-align:center;color:#555}</style></head><body><h1>' + escapeHtml(title) + '</h1><p class="author">' + escapeHtml(author) + '</p>' + markdownLite($('docText').value) + '</body></html>';
+}
+function renderDocPreview(){
+  const themes = {dark:{bg:'#0b0918',fg:'#f4f0ff'}, light:{bg:'#ffffff',fg:'#111827'}, sepia:{bg:'#f4ecd8',fg:'#3f2d20'}};
+  const theme = themes[$('docTheme').value] || themes.dark;
+  $('docPreview').style.background = theme.bg; $('docPreview').style.color = theme.fg;
+  $('docPreview').style.fontFamily = $('docFont').value; $('docPreview').style.fontSize = $('docSize').value + 'px'; $('docPreview').style.lineHeight = Number($('docLine').value)/10; $('docPreview').style.textAlign = $('docAlign').value;
+  $('docPreview').innerHTML = '<h2 style="text-align:center">' + escapeHtml($('docTitle').value.trim() || 'Untitled') + '</h2><p style="text-align:center">' + escapeHtml($('docAuthor').value.trim() || 'Praise Jah Productions') + '</p>' + markdownLite($('docText').value);
+  const words = $('docText').value.trim() ? $('docText').value.trim().split(/\s+/).length : 0;
+  $('docStatus').textContent = words.toLocaleString() + ' words · ' + $('docText').value.length.toLocaleString() + ' characters.';
+}
+['docText','docTitle','docAuthor'].forEach(id => $(id).addEventListener('input', renderDocPreview));
+['docFont','docAlign','docTheme'].forEach(id => $(id).addEventListener('change', renderDocPreview));
+['docSize','docLine'].forEach(id => $(id).addEventListener('input', renderDocPreview));
+$('replaceAllText').addEventListener('click', () => { const find = $('findText').value; if(!find) return; $('docText').value = $('docText').value.split(find).join($('replaceText').value); renderDocPreview(); });
+$('cleanDocument').addEventListener('click', () => { $('docText').value = $('docText').value.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim(); renderDocPreview(); });
+$('titleCaseDocument').addEventListener('click', () => { $('docText').value = $('docText').value.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()); renderDocPreview(); });
+$('upperDocument').addEventListener('click', () => { $('docText').value = $('docText').value.toUpperCase(); renderDocPreview(); });
+$('lowerDocument').addEventListener('click', () => { $('docText').value = $('docText').value.toLowerCase(); renderDocPreview(); });
+$('saveDocumentVault').addEventListener('click', () => { const text = 'Title: ' + ($('docTitle').value.trim() || 'Untitled') + '\nAuthor: ' + ($('docAuthor').value.trim() || 'Praise Jah Productions') + '\n\n' + $('docText').value; if(fileBlock(text, 'Production', '[INTERNAL]')) $('docStatus').textContent = 'Document saved to Vaults.'; });
+$('downloadDocumentTxt').addEventListener('click', () => saveTextFile(($('docTitle').value.trim() || 'document').replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '.txt', $('docText').value));
+$('downloadDocumentHtml').addEventListener('click', () => saveBlobFile(($('docTitle').value.trim() || 'document').replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '.html', new Blob([documentHtml()], {type:'text/html;charset=utf-8'})));
+const crcTable = (() => { const table = new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; table[n]=c>>>0; } return table; })();
+function crc32(bytes){ let c = 0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStored(files){
+  const enc = new TextEncoder(); const chunks = []; const central = []; let offset = 0;
+  files.forEach(file => {
+    const name = enc.encode(file.name); const data = typeof file.data === 'string' ? enc.encode(file.data) : file.data; const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true); local.setUint16(8,0,true); local.setUint32(14,crc,true); local.setUint32(18,data.length,true); local.setUint32(22,data.length,true); local.setUint16(26,name.length,true);
+    chunks.push(new Uint8Array(local.buffer), name, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true); cen.setUint16(4,20,true); cen.setUint16(6,20,true); cen.setUint32(16,crc,true); cen.setUint32(20,data.length,true); cen.setUint32(24,data.length,true); cen.setUint16(28,name.length,true); cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer), name);
+    offset += 30 + name.length + data.length;
+  });
+  const centralSize = central.reduce((sum,c) => sum + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true); end.setUint32(12,centralSize,true); end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central, [new Uint8Array(end.buffer)]), {type:'application/epub+zip'});
+}
+$('exportEpub').addEventListener('click', () => {
+  const title = $('ebookTitle').value.trim() || $('docTitle').value.trim() || 'Untitled';
+  const author = $('ebookAuthor').value.trim() || $('docAuthor').value.trim() || 'Praise Jah Productions';
+  const body = markdownLite($('docText').value);
+  const chapter = '<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>' + escapeHtml(title) + '</title></head><body><h1>' + escapeHtml(title) + '</h1><p>' + escapeHtml(author) + '</p>' + body + '</body></html>';
+  const opf = '<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">urn:uuid:' + Date.now().toString(36) + '</dc:identifier><dc:title>' + escapeHtml(title) + '</dc:title><dc:creator>' + escapeHtml(author) + '</dc:creator><dc:language>en</dc:language></metadata><manifest><item id="chap" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chap"/></spine></package>';
+  const container = '<?xml version="1.0" encoding="utf-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+  const epub = zipStored([{name:'mimetype', data:'application/epub+zip'}, {name:'META-INF/container.xml', data:container}, {name:'OEBPS/content.opf', data:opf}, {name:'OEBPS/chapter.xhtml', data:chapter}]);
+  saveBlobFile(title.replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '.epub', epub);
+  $('ebookStatus').textContent = 'EPUB exported.';
+});
+renderEbooks(); renderDocPreview();
 
 $('saveSettings').addEventListener('click', () => {
   localStorage.setItem('seraphiym_plan', $('planSelect').value);

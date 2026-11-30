@@ -66,6 +66,7 @@ public class MainActivity extends Activity {
             if (n.endsWith(".mp4")) return "video/mp4";
             if (n.endsWith(".mp3")) return "audio/mpeg";
             if (n.endsWith(".wav")) return "audio/wav";
+            if (n.endsWith(".epub")) return "application/epub+zip";
             if (n.endsWith(".json")) return "application/json";
             if (n.endsWith(".txt") || n.endsWith(".md")) return "text/plain";
             return "application/octet-stream";
