@@ -218,6 +218,14 @@
   .action-subtabs button.active{background:#4a4d52;color:#fff}
   .action-actions{display:flex;gap:8px;flex-wrap:wrap;padding:8px}
   .action-groups button{font-size:15px}
+
+  .settings-subtabs{display:flex;gap:8px;margin:0 0 12px}
+  .settings-subtabs button{flex:1;border-radius:999px;padding:11px;font-weight:850}
+  .settings-subtabs button.active{background:var(--accent);color:#17112f}
+  .ai-context-note{display:none!important}
+  .ai-panel p.small{display:none}
+  .card{border-radius:22px}
+  .home-feed-body p.small{display:none}
 </style>
 </head>
 <body>
@@ -324,36 +332,6 @@
     <div class="home-feed"><canvas id="homeFeedCanvas" width="720" height="900"></canvas><div class="home-feed-body"><h3 id="homeFeedTitle">Today’s creation</h3><p class="small">Start with a daily card, then shape it in Song, Visuals, Beat Studio, or Vaults.</p><div class="row"><button class="primary" data-open="visuals">Open Visuals</button><button data-open="song">Write song</button><button data-open="studio">Make beat</button></div></div></div>
 
     <div class="card ai-panel"><h3>Bryar AI Host</h3><p class="small">Bryar hosts this studio. Ask for the next step, a study answer, a song start, a beat, or a file plan.</p><div class="row"><button data-ai-action="guide" data-ai-context="home">Guide me</button><button data-ai-action="process" data-ai-context="home">Process this</button><button data-ai-action="improve" data-ai-context="home">Improve</button><button data-ai-action="next" data-ai-context="home">Next step</button></div><p class="small ai-context-note" id="aiNote-home">Bryar is present here as host, guide, processor, and assistant.</p></div>
-    <div class="card">
-      <h2>What makes it different</h2>
-      <p><strong>Bryar core.</strong> Bryar checks answers and search summaries through a uniquely designed four tier system and a conscience floor, framing all responses in harmony with biblical principles. The studio tools then help turn the work into songs, study notes, pictures, and videos.</p>
-      <div class="grid">
-        <button data-open="song">Write a song</button>
-        <button data-open="vaults">File a block</button>
-        <button data-open="studio">Make a beat</button>
-        <button data-open="library">Open library</button>
-        <button data-open="plans">See plans</button>
-      </div>
-    </div>
-    <div class="card ad-block" id="freeAdBlock">
-      <div class="ad-label">Advertisement · Free plan</div>
-      <h3 id="adTitle">Your ad here</h3>
-      <p id="adText">This advertising block supports the free plan. Paid plans remove this block.</p>
-      <div class="row">
-        <button class="primary" data-open="plans">Remove ads</button>
-        <button id="adInfo">Advertise here</button>
-      </div>
-    </div>
-    <div class="card">
-      <h3>Phone status</h3>
-      <p class="small">Inside the APK, Bryar can read basic phone status from Android. In a browser, it shows what the browser allows.</p>
-      <button id="phoneStatusBtn">Check phone status</button>
-      <p id="phoneStatus" class="small">Not checked yet.</p>
-    </div>
-    <div class="card">
-      <h3>How public AI stays simple</h3>
-      <p>The app never carries your private API key. When the server is connected, the app sends the question to your server, your server holds the key, and the answer comes back. The public only sees the app.</p>
-    </div>
   </section>
 
   <section class="tab" id="tab-studio">
@@ -899,6 +877,28 @@
 
   <section class="tab" id="tab-settings">
     <div class="card ai-panel"><h3>Bryar AI Settings Guide</h3><p class="small">Bryar can guide wallpaper, ringtone, account, and admin settings.</p><div class="row"><button data-ai-action="guide" data-ai-context="settings">Guide me</button><button data-ai-action="process" data-ai-context="settings">Process this</button><button data-ai-action="improve" data-ai-context="settings">Improve</button><button data-ai-action="next" data-ai-context="settings">Next step</button></div><p class="small ai-context-note" id="aiNote-settings">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="settings-subtabs"><button id="settingsMainTab" class="active">Settings</button><button id="settingsAboutTab">About app</button></div>
+    <div id="settingsAboutPanel" style="display:none">
+      <div class="card">
+        <h2>About Seraphiym Studio</h2>
+        <p><strong>Bryar core.</strong> Bryar checks answers and search summaries through a uniquely designed four tier system and a conscience floor, framing all responses in harmony with biblical principles. The studio tools then help turn the work into songs, study notes, pictures, and videos.</p>
+      </div>
+      <div class="card">
+        <h3>How public AI stays simple</h3>
+        <p>The app never carries your private API key. When the server is connected, the app sends the question to your server, your server holds the key, and the answer comes back. The public only sees the app.</p>
+      </div>
+      <div class="card">
+        <h3>Phone status</h3>
+        <button id="phoneStatusBtn">Check phone status</button>
+        <p id="phoneStatus" class="small">Not checked yet.</p>
+      </div>
+      <div class="card">
+        <h3>Version</h3>
+        <p>Seraphiym Studio 4.1</p>
+        <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
+      </div>
+    </div>
+    <div id="settingsMainPanel">
     <div class="card">
       <h2>Settings</h2>
       <p id="adminModeBadge" class="small">Standard app mode</p>
@@ -979,6 +979,7 @@
         </div>
       </div>
       <p id="adminModeStatus" class="small"></p>
+    </div>
     </div>
   </section>
   <section class="tab" id="tab-ebooks">
@@ -1201,7 +1202,7 @@ const houseAds = [
 ];
 let adIndex = 0;
 function renderAds(){
-  const block = $('freeAdBlock');
+  const block = $('freeAdBlock'); if(!block) return;
   if(!block) return;
   block.style.display = getPlan() === 'free' ? 'block' : 'none';
   const ad = houseAds[adIndex % houseAds.length];
@@ -1754,6 +1755,17 @@ $('bryarWindowInput').addEventListener('keydown', e => { if(e.key === 'Enter') $
 $('openBryarWindow').addEventListener('click', () => openTab('bryar'));
 $('clearBryarWindow').addEventListener('click', () => { localStorage.removeItem('seraphiym_bryar_transcript'); renderBryarTranscript(); $('layoutOptionsStatus').textContent = 'Bryar window cleared.'; });
 renderBryarTranscript();
+
+
+function setSettingsPanel(name){
+  const about = name === 'about';
+  $('settingsAboutPanel').style.display = about ? 'block' : 'none';
+  $('settingsMainPanel').style.display = about ? 'none' : 'block';
+  $('settingsAboutTab').classList.toggle('active', about);
+  $('settingsMainTab').classList.toggle('active', !about);
+}
+$('settingsMainTab').addEventListener('click', () => setSettingsPanel('main'));
+$('settingsAboutTab').addEventListener('click', () => setSettingsPanel('about'));
 
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
