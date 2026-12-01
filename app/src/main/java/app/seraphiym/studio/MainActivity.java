@@ -34,11 +34,47 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.BluetoothServerSocket;
+import android.bluetooth.BluetoothSocket;
+import android.graphics.PixelFormat;
+import android.hardware.display.DisplayManager;
+import android.hardware.display.VirtualDisplay;
+import android.media.Image;
+import android.media.ImageReader;
+import android.media.projection.MediaProjection;
+import android.media.projection.MediaProjectionManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.DisplayMetrics;
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.util.Enumeration;
+import java.util.UUID;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+    private volatile String receivedSource = "";
+    private volatile String transferStatus = "idle";
+    private ServerSocket wifiServer;
+    private BluetoothServerSocket bluetoothServer;
+    private MediaProjection mediaProjection;
+    private VirtualDisplay virtualDisplay;
+    private ImageReader imageReader;
+    private volatile String screenCaptureBase64 = "";
+    private volatile String screenCaptureStatus = "idle";
 
     public class Saver {
         @JavascriptInterface
@@ -133,6 +169,207 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "Phone wallpaper set", Toast.LENGTH_LONG).show());
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "Wallpaper failed: " + safe(e.getMessage()), Toast.LENGTH_LONG).show());
+            }
+        }
+    }
+
+    public class TransferBridge {
+        @JavascriptInterface
+        public String getWifiAddress() {
+            try {
+                Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+                while (interfaces.hasMoreElements()) {
+                    NetworkInterface ni = interfaces.nextElement();
+                    if (!ni.isUp() || ni.isLoopback()) continue;
+                    Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                    while (addrs.hasMoreElements()) {
+                        InetAddress addr = addrs.nextElement();
+                        if (!addr.isLoopbackAddress() && addr.getHostAddress() != null && addr.getHostAddress().indexOf(':') < 0) return addr.getHostAddress();
+                    }
+                }
+            } catch (Exception ignored) {}
+            return "";
+        }
+
+        @JavascriptInterface
+        public String startWifiReceive() {
+            stopWifiReceive();
+            transferStatus = "wifi-listening";
+            new Thread(() -> {
+                try {
+                    wifiServer = new ServerSocket(8765);
+                    wifiServer.setSoTimeout(120000);
+                    Socket socket = wifiServer.accept();
+                    socket.setSoTimeout(10000);
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                    StringBuilder raw = new StringBuilder();
+                    char[] buf = new char[4096];
+                    int n;
+                    while ((n = reader.read(buf)) != -1) {
+                        raw.append(buf, 0, n);
+                        if (raw.length() > 200000) break;
+                    }
+                    String body = raw.toString();
+                    int split = body.indexOf("\r\n\r\n");
+                    if (split >= 0) body = body.substring(split + 4);
+                    if (body.contains("text=")) {
+                        int start = body.indexOf("text=") + 5;
+                        int end = body.indexOf('&', start);
+                        body = URLDecoder.decode(end >= 0 ? body.substring(start, end) : body.substring(start), "UTF-8");
+                    }
+                    receivedSource = body.trim();
+                    transferStatus = "wifi-received";
+                    OutputStream os = socket.getOutputStream();
+                    os.write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nSeraphiym source received".getBytes(StandardCharsets.UTF_8));
+                    os.flush();
+                    socket.close();
+                } catch (Exception e) {
+                    transferStatus = "wifi-error: " + safe(e.getMessage());
+                } finally {
+                    stopWifiReceive();
+                }
+            }).start();
+            String ip = getWifiAddress();
+            return ip.isEmpty() ? "http://phone-ip:8765/source" : "http://" + ip + ":8765/source";
+        }
+
+        @JavascriptInterface
+        public void stopWifiReceive() {
+            try { if (wifiServer != null) wifiServer.close(); } catch (Exception ignored) {}
+            wifiServer = null;
+        }
+
+        @JavascriptInterface
+        public String openBluetoothPairing() {
+            if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN}, 21));
+                return "permission-requested";
+            }
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+            return "pairing-opened";
+        }
+
+        @JavascriptInterface
+        public String startBluetoothReceive() {
+            if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN}, 21));
+                return "permission-requested";
+            }
+            BluetoothManager manager = (BluetoothManager) getSystemService(Context.BLUETOOTH_SERVICE);
+            BluetoothAdapter adapter = manager != null ? manager.getAdapter() : BluetoothAdapter.getDefaultAdapter();
+            if (adapter == null || !adapter.isEnabled()) return "bluetooth-off";
+            transferStatus = "bluetooth-listening";
+            new Thread(() -> {
+                try {
+                    bluetoothServer = adapter.listenUsingRfcommWithServiceRecord("SeraphiymSource", UUID.fromString("00001101-0000-1000-8000-00805F9B34FB"));
+                    BluetoothSocket socket = bluetoothServer.accept(120000);
+                    InputStream is = socket.getInputStream();
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = is.read(buf)) != -1) {
+                        out.write(buf, 0, n);
+                        if (out.size() > 200000) break;
+                    }
+                    receivedSource = out.toString("UTF-8").trim();
+                    transferStatus = "bluetooth-received";
+                    socket.close();
+                } catch (Exception e) {
+                    transferStatus = "bluetooth-error: " + safe(e.getMessage());
+                } finally {
+                    try { if (bluetoothServer != null) bluetoothServer.close(); } catch (Exception ignored) {}
+                    bluetoothServer = null;
+                }
+            }).start();
+            return "bluetooth-listening";
+        }
+
+        @JavascriptInterface
+        public String getReceivedSource() {
+            String value = receivedSource;
+            receivedSource = "";
+            return value;
+        }
+
+        @JavascriptInterface
+        public String getTransferStatus() { return transferStatus; }
+    }
+
+    public class ScreenshareBridge {
+        @JavascriptInterface
+        public String startScreenshare() {
+            screenCaptureStatus = "requested";
+            runOnUiThread(() -> {
+                MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                startActivityForResult(manager.createScreenCaptureIntent(), 44);
+            });
+            return "requested";
+        }
+
+        @JavascriptInterface
+        public String getScreenCapture() {
+            String value = screenCaptureBase64;
+            screenCaptureBase64 = "";
+            return value;
+        }
+
+        @JavascriptInterface
+        public String getScreenStatus() { return screenCaptureStatus; }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 42 && fileCallback != null) {
+            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            fileCallback = null;
+            return;
+        }
+        if (requestCode == 44) {
+            if (resultCode != RESULT_OK || data == null) {
+                screenCaptureStatus = "denied";
+                return;
+            }
+            try {
+                MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                mediaProjection = manager.getMediaProjection(resultCode, data);
+                DisplayMetrics metrics = new DisplayMetrics();
+                getWindowManager().getDefaultDisplay().getMetrics(metrics);
+                int width = Math.max(320, metrics.widthPixels / 2);
+                int height = Math.max(480, metrics.heightPixels / 2);
+                imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
+                virtualDisplay = mediaProjection.createVirtualDisplay("SeraphiymScreenshare", width, height, metrics.densityDpi, DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader.getSurface(), null, null);
+                screenCaptureStatus = "capturing";
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    try {
+                        Image image = imageReader.acquireLatestImage();
+                        if (image == null) {
+                            screenCaptureStatus = "no-frame";
+                            return;
+                        }
+                        Image.Plane plane = image.getPlanes()[0];
+                        ByteBuffer buffer = plane.getBuffer();
+                        int pixelStride = plane.getPixelStride();
+                        int rowStride = plane.getRowStride();
+                        int rowPadding = rowStride - pixelStride * width;
+                        Bitmap bitmap = Bitmap.createBitmap(width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888);
+                        bitmap.copyPixelsFromBuffer(buffer);
+                        Bitmap cropped = Bitmap.createBitmap(bitmap, 0, 0, width, height);
+                        ByteArrayOutputStream out = new ByteArrayOutputStream();
+                        cropped.compress(Bitmap.CompressFormat.JPEG, 82, out);
+                        screenCaptureBase64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+                        screenCaptureStatus = "ready";
+                        image.close();
+                    } catch (Exception e) {
+                        screenCaptureStatus = "error: " + safe(e.getMessage());
+                    } finally {
+                        try { if (virtualDisplay != null) virtualDisplay.release(); } catch (Exception ignored) {}
+                        try { if (imageReader != null) imageReader.close(); } catch (Exception ignored) {}
+                        try { if (mediaProjection != null) mediaProjection.stop(); } catch (Exception ignored) {}
+                    }
+                }, 900);
+            } catch (Exception e) {
+                screenCaptureStatus = "error: " + safe(e.getMessage());
             }
         }
     }
@@ -238,6 +475,8 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new Permissions(), "AndroidPermissions");
         webView.addJavascriptInterface(new RingtoneBridge(), "AndroidRingtone");
         webView.addJavascriptInterface(new WallpaperBridge(), "AndroidWallpaper");
+        webView.addJavascriptInterface(new TransferBridge(), "AndroidTransfer");
+        webView.addJavascriptInterface(new ScreenshareBridge(), "AndroidScreenshare");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -272,15 +511,6 @@ public class MainActivity extends Activity {
         });
 
         webView.loadUrl("file:///android_asset/index.html");
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 42 && fileCallback != null) {
-            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
-            fileCallback = null;
-        }
     }
 
     @Override

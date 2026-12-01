@@ -516,6 +516,24 @@
         <button id="deletePersonalSource">Delete source</button>
       </div>
       <p id="personalLibraryStatus" class="small">Personal sources stay on this device and personalize Bryar’s help.</p>
+      <h3>Pull sources into Library</h3>
+      <label for="webSourceUrl">Web source URL</label>
+      <input id="webSourceUrl" placeholder="https://example.com/source">
+      <div class="row" style="margin-top:10px">
+        <button id="pullWebSource">Pull from web</button>
+        <button id="pullLocalSource">Local storage</button>
+        <button id="pullUsbSource">USB OTG storage</button>
+      </div>
+      <input id="sourceFileLocal" type="file" accept=".txt,.md,.html,.htm,.json,.csv,text/*,application/json" style="display:none">
+      <input id="sourceFileUsb" type="file" accept="*/*" style="display:none">
+      <div class="row" style="margin-top:10px">
+        <button id="wifiReceiveSource">WiFi receive</button>
+        <button id="bluetoothPairSource">Bluetooth pairing</button>
+        <button id="bluetoothReceiveSource">Bluetooth receive</button>
+        <button id="screenshareSource">Screenshare capture</button>
+      </div>
+      <p id="sourceImportStatus" class="small">Pull a source from the web, phone storage, USB OTG storage, WiFi, Bluetooth, or screenshare.</p>
+
     </div>
     <div class="card" id="systemLibraryCard" style="display:none">
       <h2>System Source Library</h2>
@@ -2389,6 +2407,61 @@ $('saveSystemLibrary').addEventListener('click', () => { localStorage.setItem('s
 $('resetSystemLibrary').addEventListener('click', () => { localStorage.removeItem('seraphiym_system_library'); renderSystemLibrary(); $('systemLibraryStatus').textContent='System sources reset.'; });
 ['requestAdminMode','turnOffAdminMode'].forEach(id => { const el = $(id); if(el) el.addEventListener('click', () => setTimeout(renderLibraryAccess, 0)); });
 renderLibraryAccess();
+
+function addImportedSource(title, text, tags){
+  const clean = String(text || '').trim();
+  if(!clean){ $('sourceImportStatus').textContent = 'No source text was received.'; return; }
+  const id = 'import-' + Date.now().toString(36);
+  upsertPersonalSource({id:id, title:title || 'Imported source', tags:tags || 'imported', text:clean.slice(0,120000)});
+  openPersonalSource(id);
+  $('sourceImportStatus').textContent = 'Source added to Personal Library: ' + (title || 'Imported source');
+}
+function htmlToText(html){ const doc = new DOMParser().parseFromString(html, 'text/html'); return (doc.body ? doc.body.innerText : html).trim(); }
+async function pullWebSource(){
+  const url = $('webSourceUrl').value.trim(); if(!url){ $('sourceImportStatus').textContent='Add a web address first.'; return; }
+  $('sourceImportStatus').textContent='Pulling source from web...';
+  try{ const res = await fetch(url); const text = await res.text(); addImportedSource(url.replace(/^https?:\/\//,'').slice(0,80), htmlToText(text), 'web imported'); }
+  catch(e){ addImportedSource(url.replace(/^https?:\/\//,'').slice(0,80), 'Web source URL: ' + url + '\n\nDirect pull was blocked here. Open it in Browser, then save the needed text as a source.', 'web url'); }
+}
+async function readSourceFile(file, origin){
+  if(!file) return;
+  const name = file.name || 'Imported source';
+  if(file.type && file.type.startsWith('image/')){ saveBlobFile(name, file); addImportedSource(name, 'Image source saved to Downloads from ' + origin + ': ' + name, origin + ' image'); return; }
+  try{ const text = await file.text(); addImportedSource(name, file.type && file.type.includes('html') ? htmlToText(text) : text, origin + ' imported'); }
+  catch(e){ $('sourceImportStatus').textContent='That file could not be read as a source here.'; }
+}
+function pollTransferSource(kind){
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    const status = window.AndroidTransfer ? AndroidTransfer.getTransferStatus() : 'unavailable';
+    const received = window.AndroidTransfer ? AndroidTransfer.getReceivedSource() : '';
+    if(received){ clearInterval(timer); addImportedSource(kind + ' source', received, kind + ' transfer'); return; }
+    $('sourceImportStatus').textContent = kind + ' transfer status: ' + status;
+    if(tries > 60) clearInterval(timer);
+  }, 2000);
+}
+function pollScreenshare(){
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    const status = window.AndroidScreenshare ? AndroidScreenshare.getScreenStatus() : 'unavailable';
+    const data = window.AndroidScreenshare ? AndroidScreenshare.getScreenCapture() : '';
+    if(data){ clearInterval(timer); const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0)); saveBlobFile('seraphiym-screenshare.jpg', new Blob([bytes], {type:'image/jpeg'})); addImportedSource('Screenshare capture', 'Screenshare capture saved to Downloads as seraphiym-screenshare.jpg.', 'screenshare image'); return; }
+    $('sourceImportStatus').textContent = 'Screenshare status: ' + status;
+    if(tries > 30) clearInterval(timer);
+  }, 1000);
+}
+$('pullWebSource').addEventListener('click', pullWebSource);
+$('pullLocalSource').addEventListener('click', () => $('sourceFileLocal').click());
+$('pullUsbSource').addEventListener('click', () => { $('sourceImportStatus').textContent='Choose the USB OTG drive in the file picker.'; $('sourceFileUsb').click(); });
+$('sourceFileLocal').addEventListener('change', () => readSourceFile($('sourceFileLocal').files[0], 'local storage'));
+$('sourceFileUsb').addEventListener('change', () => readSourceFile($('sourceFileUsb').files[0], 'USB OTG'));
+$('wifiReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ const address = AndroidTransfer.startWifiReceive(); $('sourceImportStatus').textContent='WiFi receive ready at ' + address + ' — send text there from the same WiFi.'; pollTransferSource('WiFi'); } else $('sourceImportStatus').textContent='WiFi receive works inside the APK.'; });
+$('bluetoothPairSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.openBluetoothPairing(); } else $('sourceImportStatus').textContent='Bluetooth pairing works inside the APK.'; });
+$('bluetoothReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.startBluetoothReceive(); pollTransferSource('Bluetooth'); } else $('sourceImportStatus').textContent='Bluetooth receive works inside the APK.'; });
+$('screenshareSource').addEventListener('click', () => { if(window.AndroidScreenshare){ AndroidScreenshare.startScreenshare(); $('sourceImportStatus').textContent='Screenshare requested. Allow screen capture, then Bryar will save the frame to Library.'; pollScreenshare(); } else $('sourceImportStatus').textContent='Screenshare works inside the APK.'; });
+
 
 renderLibrary();
 buildBeat();
