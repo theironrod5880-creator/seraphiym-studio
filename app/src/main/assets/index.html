@@ -44,6 +44,43 @@
   label{display:block;margin:10px 0 5px;color:var(--muted);font-size:14px}
   .block{border:1px solid var(--line);border-radius:14px;padding:10px;margin:8px 0;background:#0d0b1d;white-space:pre-wrap}
   .price{font-size:28px;font-weight:800;color:var(--accent2)}
+
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(5,4,12,.97);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));overflow-x:auto;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{min-width:78px;border:0;background:transparent;border-radius:16px;padding:8px 6px;font-size:12px;display:flex;flex-direction:column;gap:3px;align-items:center;color:var(--muted)}
+  nav button::before{font-size:21px;line-height:1;color:var(--text)}
+  nav button.active{background:var(--panel2);color:var(--text);font-weight:700}
+  nav button[data-tab="home"]::before{content:'▶'}
+  nav button[data-tab="studio"]::before{content:'♩'}
+  nav button[data-tab="song"]::before{content:'♪'}
+  nav button[data-tab="video"]::before{content:'▣'}
+  nav button[data-tab="visuals"]::before{content:'✦'}
+  nav button[data-tab="picture"]::before{content:'▧'}
+  nav button[data-tab="vaults"]::before{content:'▦'}
+  nav button[data-tab="library"]::before{content:'☰'}
+  nav button[data-tab="ebooks"]::before{content:'▤'}
+  nav button[data-tab="browser"]::before{content:'◎'}
+  nav button[data-tab="plans"]::before{content:'◆'}
+  nav button[data-tab="settings"]::before{content:'⚙'}
+  main{padding-bottom:104px}
+  .home-brand{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 12px}
+  .home-logo{font-size:30px;font-weight:900;letter-spacing:.04em}
+  .home-round{width:44px;height:44px;border-radius:999px;padding:0;font-size:20px}
+  .home-promo{border-radius:20px;padding:16px;margin:0 0 16px;background:linear-gradient(120deg,#4c1d95,#065f46 55%,#7c2d12);border:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .home-promo h3{font-size:19px;color:#fff}.home-promo p{color:#f5f1ff;margin:0}.home-promo button{background:#fff;color:#111;border:0;border-radius:999px;font-weight:800}
+  .daily-head{display:flex;justify-content:space-between;align-items:center;margin:0 2px 10px}.daily-head h2{font-size:22px;margin:0}
+  .streak-pill{border:1px solid var(--line);background:#0d0b1d;border-radius:999px;padding:8px 12px;color:var(--warn);font-weight:800}
+  .daily-row{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}.daily-row::-webkit-scrollbar{display:none}
+  .daily-card{min-width:190px;height:196px;border-radius:20px;border:1px solid var(--line);text-align:left;display:flex;flex-direction:column;justify-content:space-between;padding:16px;color:#fff;font-size:19px;font-weight:750;line-height:1.25}
+  .daily-card small{font-size:13px;color:#f5f1ff;font-weight:600}
+  .daily-photo{background:linear-gradient(150deg,#581c87,#9d174d 55%,#7c2d12)}
+  .daily-message{background:linear-gradient(150deg,#111827,#312e81 55%,#7c3aed)}
+  .daily-vent{background:linear-gradient(150deg,#3b0764,#7f1d1d 55%,#111827)}
+  .daily-testimony{background:linear-gradient(150deg,#082f49,#065f46 55%,#854d0e)}
+  .daily-icon{align-self:flex-end;border:2px dashed rgba(255,255,255,.65);border-radius:14px;padding:8px 10px;font-size:20px}
+  .home-feed{border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#0d0b1d;margin:0 0 12px}
+  .home-feed canvas{border:0;border-radius:0;min-height:300px}
+  .home-feed-body{padding:14px}
 </style>
 </head>
 <body>
@@ -82,6 +119,17 @@
 
 <main>
   <section class="tab active" id="tab-home">
+    <div class="home-brand"><div class="home-logo">SERAPHIYM</div><div class="row"><button class="home-round" data-open="plans" aria-label="Plans">🔔</button><button class="home-round" data-open="settings" aria-label="Settings">◉</button></div></div>
+    <div class="home-promo"><div><h3>Make your sound every day.</h3><p>Open Bryar studio tools, stems, visuals, ebooks, and more.</p></div><button data-open="plans">Upgrade</button></div>
+    <div class="daily-head"><h2>Make a song every day</h2><div class="streak-pill">🔥 <span id="dailyStreak">0</span></div></div>
+    <div class="daily-row">
+      <button class="daily-card daily-photo" data-daily="photo"><span>Turn any photo into a song</span><span><small id="dailyTimer">--:--:--</small></span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-message" data-daily="message"><span>Turn your unsent message into a song</span><span class="daily-icon">✎</span></button>
+      <button class="daily-card daily-vent" data-daily="vent"><span>Vent into a song</span><span class="daily-icon">♪</span></button>
+      <button class="daily-card daily-testimony" data-daily="testimony"><span>Turn testimony into a song</span><span class="daily-icon">✦</span></button>
+    </div>
+    <div class="home-feed"><canvas id="homeFeedCanvas" width="720" height="900"></canvas><div class="home-feed-body"><h3 id="homeFeedTitle">Today’s creation</h3><p class="small">Start with a daily card, then shape it in Song, Visuals, Beat Studio, or Vaults.</p><div class="row"><button class="primary" data-open="visuals">Open Visuals</button><button data-open="song">Write song</button><button data-open="studio">Make beat</button></div></div></div>
+
     <div class="card ai-panel"><h3>Bryar AI Host</h3><p class="small">Bryar hosts this studio. Ask for the next step, a study answer, a song start, a beat, or a file plan.</p><div class="row"><button data-ai-action="guide" data-ai-context="home">Guide me</button><button data-ai-action="process" data-ai-context="home">Process this</button><button data-ai-action="improve" data-ai-context="home">Improve</button><button data-ai-action="next" data-ai-context="home">Next step</button></div><p class="small ai-context-note" id="aiNote-home">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>What makes it different</h2>
@@ -2068,6 +2116,31 @@ async function createVisual(){
 }
 $('createVisual').addEventListener('click', createVisual);
 setVisualMode('video');
+
+
+function renderDailyStreak(){ $('dailyStreak').textContent = localStorage.getItem('seraphiym_daily_streak') || '0'; }
+function markDaily(){
+  const today = new Date().toISOString().slice(0,10); const last = localStorage.getItem('seraphiym_daily_last');
+  if(last !== today){ const y = new Date(Date.now() - 86400000).toISOString().slice(0,10); const streak = last === y ? Number(localStorage.getItem('seraphiym_daily_streak') || 0) + 1 : 1; localStorage.setItem('seraphiym_daily_streak', String(streak)); localStorage.setItem('seraphiym_daily_last', today); }
+  renderDailyStreak();
+}
+function updateDailyTimer(){ const now = new Date(); const end = new Date(now); end.setHours(24,0,0,0); const diff = Math.max(0, end - now); const h = String(Math.floor(diff/3600000)).padStart(2,'0'); const m = String(Math.floor(diff%3600000/60000)).padStart(2,'0'); const s = String(Math.floor(diff%60000/1000)).padStart(2,'0'); $('dailyTimer').textContent = h + ':' + m + ':' + s; }
+function setSongStarter(title, lyrics){ if(!$('songTitle').value.trim()) $('songTitle').value = title; if(!$('songLyrics').value.trim()) $('songLyrics').value = lyrics; $('songCount').textContent = $('songLyrics').value.length; }
+function drawHomeFeed(){
+  const c = $('homeFeedCanvas'); if(!c) return; const ctx = c.getContext('2d'); const g = ctx.createLinearGradient(0,0,c.width,c.height); g.addColorStop(0,'#2a1b5e'); g.addColorStop(.55,'#7c2d12'); g.addColorStop(1,'#082f49'); ctx.fillStyle = g; ctx.fillRect(0,0,c.width,c.height);
+  ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.beginPath(); ctx.arc(c.width*.72,c.height*.28,180,0,Math.PI*2); ctx.fill();
+  let title = 'Today’s creation'; try{ const songs = loadMySongs(); if(songs[0] && songs[0].title) title = songs[0].title; }catch(e){}
+  $('homeFeedTitle').textContent = title; ctx.fillStyle = '#fff'; ctx.font = 'bold 54px system-ui'; ctx.textAlign = 'center'; ctx.fillText(title.slice(0,24), c.width/2, c.height*.72); ctx.font = '30px system-ui'; ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.fillText('Seraphiym Studio', c.width/2, c.height*.78);
+}
+document.querySelectorAll('[data-daily]').forEach(btn => btn.addEventListener('click', () => {
+  markDaily(); const kind = btn.dataset.daily;
+  if(kind === 'photo'){ setSongStarter('Photo Song', '[Verse]\nI saw a picture and it started singing\n'); $('visualPrompt').value = 'turn this photo into a song visual'; $('visualTitle').value = 'Photo Song'; openTab('visuals'); drawVisualFrame(.5,.3); $('startFrameFile').click(); }
+  if(kind === 'message'){ setSongStarter('Unsent Message', '[Verse]\nI wrote it down but never sent it\n'); openTab('song'); }
+  if(kind === 'vent'){ setSongStarter('Vent', '[Verse]\nI need to get this off my chest\n'); openTab('song'); }
+  if(kind === 'testimony'){ setSongStarter('Testimony', '[Verse]\nI was down in the mud but mercy found me\n'); openTab('song'); }
+  drawHomeFeed();
+}));
+renderDailyStreak(); updateDailyTimer(); setInterval(updateDailyTimer, 1000); drawHomeFeed();
 
 $('saveSettings').addEventListener('click', () => {
   localStorage.setItem('seraphiym_plan', $('planSelect').value);
