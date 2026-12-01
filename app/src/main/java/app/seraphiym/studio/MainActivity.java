@@ -426,14 +426,18 @@ public class MainActivity extends Activity {
                     Map<String, Integer> seen = new HashMap<>();
                     int ledger = 0;
                     int library = 0;
+                    int audio = 0;
+                    int video = 0;
                     int duplicates = 0;
                     StringBuilder out = new StringBuilder();
                     out.append("{\"permission\":true,\"total\":").append(files.size()).append(",\"files\":[");
                     for (int i = 0; i < files.size(); i++) {
                         String[] f = files.get(i);
-                        String category = categoryFor(f[1]);
+                        String category = categoryFor(f[1], f[2]);
                         if ("ledger".equals(category)) ledger++;
                         if ("library".equals(category)) library++;
+                        if ("audio".equals(category)) audio++;
+                        if ("video".equals(category)) video++;
                         String key = normalizeName(f[1]) + ":" + f[3];
                         int count = seen.containsKey(key) ? seen.get(key) + 1 : 1;
                         seen.put(key, count);
@@ -442,7 +446,7 @@ public class MainActivity extends Activity {
                         if (i > 0) out.append(",");
                         out.append("{\"documentId\":\"").append(json(f[0])).append("\",\"parentId\":\"").append(json(f[4])).append("\",\"name\":\"").append(json(f[1])).append("\",\"mime\":\"").append(json(f[2])).append("\",\"size\":").append(f[3]).append(",\"category\":\"").append(category).append("\",\"duplicate\":").append(duplicate).append("}");
                     }
-                    out.append("],\"ledger\":").append(ledger).append(",\"library\":").append(library).append(",\"duplicates\":").append(duplicates).append("}");
+                    out.append("],\"ledger\":").append(ledger).append(",\"library\":").append(library).append(",\"audio\":").append(audio).append(",\"video\":").append(video).append(",\"duplicates\":").append(duplicates).append("}");
                     storageScanResult = out.toString();
                     storageScanStatus = "ready";
                 } catch (Exception e) {
@@ -535,13 +539,38 @@ public class MainActivity extends Activity {
         private boolean isMaterial(String name, String mime) {
             String n = name == null ? "" : name.toLowerCase();
             String m = mime == null ? "" : mime.toLowerCase();
-            return n.endsWith(".txt") || n.endsWith(".md") || n.endsWith(".html") || n.endsWith(".htm") || n.endsWith(".json") || n.endsWith(".epub") || n.endsWith(".pdf") || n.endsWith(".csv") || m.startsWith("text/") || m.contains("json") || m.contains("epub") || m.contains("pdf");
+            return n.endsWith(".txt") || n.endsWith(".md") || n.endsWith(".html") || n.endsWith(".htm") || n.endsWith(".json") || n.endsWith(".epub") || n.endsWith(".pdf") || n.endsWith(".csv") || m.startsWith("text/") || m.contains("json") || m.contains("epub") || m.contains("pdf")
+                || m.startsWith("audio/") || m.startsWith("video/")
+                || n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a") || n.endsWith(".aac") || n.endsWith(".ogg") || n.endsWith(".flac") || n.endsWith(".opus")
+                || n.endsWith(".mp4") || n.endsWith(".webm") || n.endsWith(".mov") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".3gp");
         }
 
-        private String categoryFor(String name) {
+        private String categoryFor(String name, String mime) {
             String n = name == null ? "" : name.toLowerCase();
+            String m = mime == null ? "" : mime.toLowerCase();
+            if (m.startsWith("audio/") || n.endsWith(".mp3") || n.endsWith(".wav") || n.endsWith(".m4a") || n.endsWith(".aac") || n.endsWith(".ogg") || n.endsWith(".flac") || n.endsWith(".opus")) return "audio";
+            if (m.startsWith("video/") || n.endsWith(".mp4") || n.endsWith(".webm") || n.endsWith(".mov") || n.endsWith(".mkv") || n.endsWith(".avi") || n.endsWith(".3gp")) return "video";
             if (n.contains("ledger") || n.contains("vault") || n.contains("block") || n.contains("seraphiym") || n.contains("bryar") || n.contains("briar")) return "ledger";
             return "library";
+        }
+
+        @JavascriptInterface
+        public String readMediaDataUrl(String documentId) {
+            if (storageTreeUri == null) return "permission-needed";
+            try {
+                Uri docUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, documentId);
+                String mime = getContentResolver().getType(docUri);
+                if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
+                java.io.InputStream in = getContentResolver().openInputStream(docUri);
+                if (in == null) return "error: no stream";
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n; long total = 0;
+                while ((n = in.read(buf)) > 0) { total += n; if (total > 25 * 1024 * 1024) { in.close(); return "too-large"; } out.write(buf, 0, n); }
+                in.close();
+                return "data:" + mime + ";base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP);
+            } catch (Exception e) {
+                return "error: " + safe(e.getMessage());
+            }
         }
 
         private String normalizeName(String name) {

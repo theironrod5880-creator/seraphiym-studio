@@ -323,7 +323,7 @@
   <div class="player-top"><span id="playerTitle">Player ready</span><select id="playerMode" style="width:auto;padding:8px"><option value="song">Song</option><option value="video">Video</option><option value="beat">Beat</option></select><button id="playerHide">Hide</button></div>
   <div id="playerControls"><button id="playerPrev">⏮</button><button class="primary" id="playerPlay">▶</button><button id="playerStop">■</button><button id="playerNext">⏭</button><input id="playerVolume" type="range" min="0" max="1.5" step="0.01" value="0.9" aria-label="Volume"></div>
   <p id="playerStatus" class="small" style="margin:6px 2px 0">Song, video, and beat controls stay here.</p>
-  <div class="row" style="margin-top:10px"><button id="playlistAddDevice">Add from device</button><button id="playlistAddUsb">Add USB OTG</button><button id="playlistClear">Clear playlist</button></div>
+  <div class="row" style="margin-top:10px"><button id="playlistAddDevice">Add from device</button><button id="playlistAddUsb">Add USB OTG</button><button id="playlistScanMedia">Scan audio/video</button><button id="playlistClear">Clear playlist</button></div>
   <input id="playlistDeviceFile" type="file" accept="audio/*,video/*" multiple style="display:none">
   <input id="playlistUsbFile" type="file" accept="audio/*,video/*" multiple style="display:none">
   <label for="playlistCloudUrl">Cloud link</label>
@@ -810,7 +810,7 @@
       <p class="small">Bryar only scans, deletes duplicates, or organizes after you grant a storage folder and approve each cleanup action.</p>
       <div class="row" style="margin-top:10px">
         <button id="requestStoragePermission">Request storage permission</button>
-        <button id="scanStorageMaterials">Scan ledger / library</button>
+        <button id="scanStorageMaterials">Scan ledger / library / audio / video</button>
         <button id="deleteDuplicateMaterials">Delete duplicates</button>
         <button id="organizeStorageMaterials">Organize storage</button>
       </div>
@@ -990,7 +990,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 5.1</p>
+        <p>Seraphiym Studio 5.2</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1763,7 +1763,9 @@ function playPlaylistItem(index){
   playerPlaylistIndex = ((index % list.length) + list.length) % list.length;
   localStorage.setItem('seraphiym_player_playlist_index', String(playerPlaylistIndex));
   const item = list[playerPlaylistIndex]; renderPlayerPlaylist();
+
   $('playerTitle').textContent = item.title;
+  if(item.documentId && window.AndroidStorage){ const dataUrl = AndroidStorage.readMediaDataUrl(item.documentId); if(dataUrl && dataUrl.startsWith('data:')) item.dataUrl = dataUrl; else { playerSetStatus(dataUrl === 'too-large' ? 'That file is too large to load in the player. Add it from device files instead.' : 'Could not read that scanned file.'); return true; } }
   if(item.url || item.dataUrl){
     if(item.type === 'video'){ $('playerMode').value = 'video'; openTab('video'); const v = $('videoPreview'); v.src = item.url || item.dataUrl; v.style.display = 'block'; v.volume = Math.min(1, Number($('playerVolume').value)); v.play(); }
     else { $('playerMode').value = 'song'; const a = $('playlistAudio'); a.src = item.url || item.dataUrl; a.volume = Math.min(1, Number($('playerVolume').value)); a.play(); }
@@ -1772,6 +1774,26 @@ function playPlaylistItem(index){
   if(item.songId){ selectedSongId = item.songId; localStorage.setItem('seraphiym_selected_song', selectedSongId); playerSetStatus('Playlist item ready: ' + item.title + '. Add its audio file from device, USB OTG, or cloud to play it here.'); return true; }
   playerSetStatus('Playlist item has no playable file yet: ' + item.title); return true;
 }
+function addScannedMediaToPlaylist(){
+  if(!storageScanData){ playerSetStatus('Scan first, then add audio/video.'); return; }
+  const media = (storageScanData.files || []).filter(f => f.category === 'audio' || f.category === 'video');
+  const existing = new Set(loadPlayerPlaylist().map(x => x.documentId).filter(Boolean));
+  let added = 0;
+  media.forEach(f => { if(!existing.has(f.documentId)){ addToPlayerPlaylist({title:f.name.replace(/\.[^.]+$/, ''), type:f.category === 'video' ? 'video' : 'song', source:'storage scan', documentId:f.documentId}); added++; } });
+  playerSetStatus(added ? ('Added ' + added + ' scanned audio/video files to the playlist.') : 'No new scanned audio/video files to add.');
+}
+function scanMediaForPlayer(){
+  if(!window.AndroidStorage){ playerSetStatus('Audio/video scan works inside the APK.'); return; }
+  const result = AndroidStorage.startStorageScan();
+  if(result === 'permission-needed'){ AndroidStorage.requestStoragePermission(); playerSetStatus('Choose the storage folder to scan. Tap Scan audio/video again after granting it.'); return; }
+  playerSetStatus('Scanning for audio and video...');
+  const timer = setInterval(() => {
+    const status = AndroidStorage.getStorageScanStatus();
+    if(status === 'ready'){ clearInterval(timer); try{ storageScanData = JSON.parse(AndroidStorage.getStorageScanResult()); }catch(e){ storageScanData = null; } renderStorageScan(); addScannedMediaToPlaylist(); }
+    else if(status.startsWith('error')){ clearInterval(timer); playerSetStatus('Scan: ' + status); }
+  }, 700);
+}
+if($('playlistScanMedia')) $('playlistScanMedia').addEventListener('click', scanMediaForPlayer);
 function addPlaylistFiles(files, source){
   Array.from(files || []).forEach(file => {
     const type = file.type.startsWith('video') ? 'video' : 'song';
@@ -3301,8 +3323,8 @@ let storageScanData = null;
 function renderStorageScan(){
   if(!storageScanData){ $('storageScanResults').innerHTML=''; return; }
   const files = storageScanData.files || [];
-  $('storageScanStatus').textContent = 'Scan ready: ' + storageScanData.total + ' materials · ' + storageScanData.ledger + ' ledger · ' + storageScanData.library + ' library · ' + storageScanData.duplicates + ' duplicates.';
-  $('storageScanResults').innerHTML = files.slice(0,60).map(f => '<div class="block"><strong>' + escapeHtml(f.name) + '</strong><br><span class="small">' + escapeHtml(f.category) + (f.duplicate ? ' · duplicate' : '') + ' · ' + Math.round((f.size || 0)/1024) + ' KB</span></div>').join('') || '<p class="small">No ledger or library materials found in that folder.</p>';
+  $('storageScanStatus').textContent = 'Scan ready: ' + storageScanData.total + ' files · ' + storageScanData.ledger + ' ledger · ' + storageScanData.library + ' library · ' + (storageScanData.audio || 0) + ' audio · ' + (storageScanData.video || 0) + ' video · ' + storageScanData.duplicates + ' duplicates.';
+  $('storageScanResults').innerHTML = files.slice(0,60).map(f => '<div class="block"><strong>' + escapeHtml(f.name) + '</strong><br><span class="small">' + escapeHtml(f.category) + (f.duplicate ? ' · duplicate' : '') + ' · ' + Math.round((f.size || 0)/1024) + ' KB</span></div>').join('') || '<p class="small">No ledger, library, audio, or video files found in that folder.</p>';
 }
 function pollStorageScan(){
   let tries = 0;
