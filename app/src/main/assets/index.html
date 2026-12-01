@@ -129,6 +129,17 @@
   body.bryar-hidden #bryarMini{display:block}
   .bryar-highlight{outline:3px solid var(--accent2)!important;outline-offset:3px;box-shadow:0 0 0 5px rgba(125,215,255,.18)!important}
   main{padding-bottom:190px}
+
+  #playerDock{position:fixed;left:10px;right:10px;bottom:150px;z-index:44;background:rgba(13,11,29,.97);border:1px solid var(--line);border-radius:22px;padding:8px;box-shadow:0 12px 34px rgba(0,0,0,.42)}
+  #playerDock .player-top{display:flex;gap:8px;align-items:center}
+  #playerTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:750}
+  #playerDock button{border-radius:999px;padding:8px 10px}
+  #playerDock input[type=range]{padding:0}
+  #playerControls{display:flex;gap:7px;align-items:center;margin-top:7px}
+  #playerVolume{flex:1}
+  body.player-hidden #playerDock{display:none}
+  #playerMini{display:none;position:fixed;left:14px;bottom:150px;z-index:44;width:54px;height:54px;border-radius:999px;background:var(--accent2);color:#08131f;font-weight:900;font-size:22px}
+  body.player-hidden #playerMini{display:block}
 </style>
 </head>
 <body>
@@ -155,6 +166,13 @@
   </div>
 </section>
 <button id="bryarMini" aria-label="Open Bryar">B</button>
+<section id="playerDock" aria-label="Player">
+  <div class="player-top"><span id="playerTitle">Player ready</span><select id="playerMode" style="width:auto;padding:8px"><option value="song">Song</option><option value="video">Video</option><option value="beat">Beat</option></select><button id="playerHide">Hide</button></div>
+  <div id="playerControls"><button id="playerPrev">⏮</button><button class="primary" id="playerPlay">▶</button><button id="playerStop">■</button><button id="playerNext">⏭</button><input id="playerVolume" type="range" min="0" max="1.5" step="0.01" value="0.9" aria-label="Volume"></div>
+  <p id="playerStatus" class="small" style="margin:6px 2px 0">Song, video, and beat controls stay here.</p>
+</section>
+<button id="playerMini" aria-label="Open player">▶</button>
+
 
 <nav aria-label="Studio tabs">
   <button data-tab="home" class="active">Home</button>
@@ -1293,6 +1311,11 @@ async function askBryar(){
   if(t.includes('process this') || t === 'process'){ aiAction('process', currentTab); $('bryarInput').value=''; return; }
   if(t.includes('improve')){ aiAction('improve', currentTab); $('bryarInput').value=''; return; }
   if(t.includes('next step')){ aiAction('next', currentTab); $('bryarInput').value=''; return; }
+  if(t.includes('play song') || t === 'play'){ $('playerMode').value='song'; playerPlay(); $('bryarInput').value=''; return; }
+  if(t.includes('play video')){ $('playerMode').value='video'; playerPlay(); $('bryarInput').value=''; return; }
+  if(t.includes('stop') && (t.includes('song') || t.includes('video') || t.includes('beat') || t.includes('player'))){ playerStopAll(); setReply('Stopped.'); $('bryarInput').value=''; return; }
+  if(t.includes('next song')){ playerChangeSong(1); setReply('Changed song.'); $('bryarInput').value=''; return; }
+  if(t.includes('previous song')){ playerChangeSong(-1); setReply('Changed song.'); $('bryarInput').value=''; return; }
   if(t.includes('make a beat') || t.includes('auto beat')){ openTab('studio'); autoBeat(); setReply('Auto beat made in Beat Studio. Press Play.'); $('bryarInput').value=''; return; }
   if(t.includes('dj mix')){ openTab('studio'); $('djBeat').click(); $('bryarInput').value=''; return; }
 
@@ -1352,6 +1375,36 @@ $('bryarClose').addEventListener('click', hideBryarPanel);
 $('bryarHide').addEventListener('click', () => { hideBryarPanel(); document.body.classList.add('bryar-hidden'); });
 $('bryarMini').addEventListener('click', () => { document.body.classList.remove('bryar-hidden'); $('bryarInput').focus(); });
 $('bryarSplit').addEventListener('click', () => { document.body.classList.toggle('bryar-split'); showBryarPanel(); $('bryarSplit').textContent = document.body.classList.contains('bryar-split') ? '▣' : '▦'; });
+
+
+function playerSetStatus(text){ $('playerStatus').textContent = text; }
+function playerTitleUpdate(){ let s = null; try{ s = selectedSong(); }catch(e){} $('playerTitle').textContent = $('playerMode').value === 'video' ? ($('videoTitle').value || 'Video player') : $('playerMode').value === 'beat' ? 'Beat Studio' : (songFileName || (s ? s.title : 'Song player')); }
+function playerApplyVolume(){ const v = Number($('playerVolume').value); if($('songVolume')) $('songVolume').value = v; if($('videoPreview')) $('videoPreview').volume = Math.min(1, v); if($('cameraPreview')) $('cameraPreview').volume = Math.min(1, v); if(remixNodes && remixNodes.gain) remixNodes.gain.gain.value = v; playerSetStatus('Volume ' + Math.round(v * 100) + '%'); }
+function playerStopAll(){ stopRemix(); stopBeat(); if(typeof stopStem === 'function') stopStem(); const v = $('videoPreview'); if(v && !v.paused) v.pause(); playerSetStatus('Stopped.'); }
+function playerPlay(){
+  const mode = $('playerMode').value; playerTitleUpdate();
+  if(mode === 'beat'){ openTab('studio'); playBeat(); playerSetStatus('Beat playing.'); return; }
+  if(mode === 'video'){ openTab('video'); const v = $('videoPreview'); if(v && (v.src || v.srcObject)){ v.volume = Math.min(1, Number($('playerVolume').value)); v.play(); playerSetStatus('Video playing.'); } else { highlightBryarSteps(['videoFile','videoTitle']); playerSetStatus('Load a video first.'); } return; }
+  openTab('song'); if(songBuffer){ playRemix(); playerSetStatus('Song playing.'); } else { highlightBryarSteps(['songFile','songTitle','playRemix']); playerSetStatus('Load a song first.'); }
+}
+function playerChangeSong(step){
+  const songs = loadMySongs(); if(!songs.length){ playerSetStatus('No songs in My Songs yet.'); return; }
+  let idx = songs.findIndex(s => s.id === selectedSongId); if(idx < 0) idx = 0;
+  idx = (idx + step + songs.length) % songs.length;
+  const s = songs[idx]; selectedSongId = s.id; localStorage.setItem('seraphiym_selected_song', selectedSongId);
+  $('songTitle').value = s.title || ''; $('songStyle').value = s.style || $('songStyle').value; $('songLyrics').value = s.lyrics || ''; $('songCount').textContent = $('songLyrics').value.length;
+  renderMySongs(); playerTitleUpdate(); openTab('song'); playerSetStatus('Changed to ' + s.title + '. Load the audio file if this song is not the loaded remix.');
+}
+function playerSeek(step){ const v = $('videoPreview'); if(v && (v.src || v.srcObject)){ v.currentTime = Math.max(0, v.currentTime + step * 10); playerSetStatus('Video moved ' + (step > 0 ? 'forward' : 'back') + ' 10 seconds.'); } else playerChangeSong(step); }
+$('playerPlay').addEventListener('click', playerPlay);
+$('playerStop').addEventListener('click', playerStopAll);
+$('playerPrev').addEventListener('click', () => $('playerMode').value === 'video' ? playerSeek(-1) : playerChangeSong(-1));
+$('playerNext').addEventListener('click', () => $('playerMode').value === 'video' ? playerSeek(1) : playerChangeSong(1));
+$('playerVolume').addEventListener('input', playerApplyVolume);
+$('playerMode').addEventListener('change', playerTitleUpdate);
+$('playerHide').addEventListener('click', () => document.body.classList.add('player-hidden'));
+$('playerMini').addEventListener('click', () => document.body.classList.remove('player-hidden'));
+playerTitleUpdate();
 
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
