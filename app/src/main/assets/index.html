@@ -140,6 +140,19 @@
   body.player-hidden #playerDock{display:none}
   #playerMini{display:none;position:fixed;left:14px;bottom:150px;z-index:44;width:54px;height:54px;border-radius:999px;background:var(--accent2);color:#08131f;font-weight:900;font-size:22px}
   body.player-hidden #playerMini{display:block}
+
+  nav button[data-tab="multi"]::before{content:'✚'}
+  .tab .card:nth-of-type(3n+1){background:linear-gradient(145deg,#1d1a33,#312e81 58%,#581c87)}
+  .tab .card:nth-of-type(3n+2){background:linear-gradient(145deg,#111827,#065f46 58%,#0e7490)}
+  .tab .card:nth-of-type(3n+3){background:linear-gradient(145deg,#2b1020,#7c2d12 58%,#3b0764)}
+  .tab .card.ai-panel{background:linear-gradient(145deg,#191332,#4c1d95 58%,#0f766e)}
+  .toolbox-tiles{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}.toolbox-tiles::-webkit-scrollbar{display:none}
+  .toolbox-tile{min-width:170px;height:150px;border-radius:20px;border:1px solid var(--line);text-align:left;color:#fff;font-size:18px;font-weight:800;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+  .tile-a{background:linear-gradient(140deg,#581c87,#be185d)} .tile-b{background:linear-gradient(140deg,#065f46,#2563eb)} .tile-c{background:linear-gradient(140deg,#7c2d12,#dc2626)} .tile-d{background:linear-gradient(140deg,#0e7490,#7c3aed)}
+  .multi-grid{display:grid;grid-template-columns:1fr;gap:12px}
+  .multi-slot{border-radius:20px;padding:14px;border:1px solid var(--line)}
+  .slot-music{background:linear-gradient(145deg,#312e81,#7c3aed)} .slot-video{background:linear-gradient(145deg,#7f1d1d,#ea580c)} .slot-text{background:linear-gradient(145deg,#064e3b,#0e7490)}
+  #multiCanvas{width:100%;border-radius:18px;border:1px solid var(--line);background:#05040c}
 </style>
 </head>
 <body>
@@ -186,6 +199,7 @@
   <button data-tab="ebooks">Ebooks</button>
   <button data-tab="browser">Browser</button>
   <button data-tab="plans">Plans</button>
+  <button data-tab="multi">Multi</button>
   <button data-tab="settings">Settings</button>
 </nav>
 
@@ -737,6 +751,25 @@
       <div class="card"><h3>Deep Study Plan</h3><div class="price">$9.99/mo</div><p>Open the $9.99 Plan page above for details.</p><button data-account-page="deep">Open $9.99 page</button></div>
     </div>
   </section>
+  <section class="tab" id="tab-multi">
+    <div class="card ai-panel"><h3>Bryar AI Multi Studio</h3><p class="small">Combine up to three project types — music, video, and text — in one working studio.</p><div class="row"><button data-ai-action="guide" data-ai-context="multi">Guide me</button><button data-ai-action="process" data-ai-context="multi">Process this</button><button data-ai-action="improve" data-ai-context="multi">Improve</button><button data-ai-action="next" data-ai-context="multi">Next step</button></div><p class="small ai-context-note" id="aiNote-multi">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="card">
+      <h2>Multi Studio</h2>
+      <label for="multiTitle">Combined project title</label>
+      <input id="multiTitle" placeholder="Combined project title">
+      <div class="row" style="margin-top:10px"><label><input id="multiUseMusic" type="checkbox" checked style="width:auto"> Music</label><label><input id="multiUseVideo" type="checkbox" checked style="width:auto"> Video</label><label><input id="multiUseText" type="checkbox" checked style="width:auto"> Text</label></div>
+      <div class="multi-grid" style="margin-top:12px">
+        <div class="multi-slot slot-music"><h3>Music project</h3><p id="multiMusicStatus" class="small">No music loaded yet.</p><div class="row"><button id="multiLoadMusic">Load current song</button><button id="multiOpenMusic">Edit music</button></div></div>
+        <div class="multi-slot slot-video"><h3>Video project</h3><p id="multiVideoStatus" class="small">No video loaded yet.</p><div class="row"><button id="multiLoadVideo">Load current video</button><button id="multiOpenVideo">Edit video</button></div></div>
+        <div class="multi-slot slot-text"><h3>Text project</h3><label for="multiTextTitle">Text title</label><input id="multiTextTitle" placeholder="Text title"><label for="multiText">Text</label><textarea id="multiText" placeholder="Write the text part here"></textarea><div class="row"><button id="multiLoadText">Load current text</button><button id="multiOpenText">Edit text</button></div></div>
+      </div>
+      <canvas id="multiCanvas" width="720" height="900"></canvas>
+      <div class="row" style="margin-top:10px"><button class="primary" id="multiCombine">Combine projects</button><button id="multiPlay">Play combined</button><button id="multiStop">Stop</button><button id="multiExportPng">Export preview PNG</button><button id="multiExportPackage">Export package</button></div>
+      <p id="multiStatus" class="small">Choose music, video, and text, then combine.</p>
+      <div id="multiProjectList"></div>
+    </div>
+  </section>
+
   <section class="tab" id="tab-settings">
     <div class="card ai-panel"><h3>Bryar AI Settings Guide</h3><p class="small">Bryar can guide wallpaper, ringtone, account, and admin settings.</p><div class="row"><button data-ai-action="guide" data-ai-context="settings">Guide me</button><button data-ai-action="process" data-ai-context="settings">Process this</button><button data-ai-action="improve" data-ai-context="settings">Improve</button><button data-ai-action="next" data-ai-context="settings">Next step</button></div><p class="small ai-context-note" id="aiNote-settings">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
@@ -1043,9 +1076,10 @@ const aiGuides = {
   library:'Study guide: ask from the cards first. Bryar checks the answer through love, wisdom, justice, and power under the conscience floor.',
   browser:'Search guide: give Bryar the question, not just the site. Bryar frames the search and the summary in harmony with biblical principles.',
   ebooks:'Ebook guide: import EPUB, TXT, MD, or HTML, read in the reader, edit the document text, format the preview, then export EPUB, HTML, or TXT.',
+  multi:'Multi guide: load music, video, and text, choose which parts to use, combine them, preview, play, and export the package.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',multi:'Multi Studio',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -1405,6 +1439,60 @@ $('playerMode').addEventListener('change', playerTitleUpdate);
 $('playerHide').addEventListener('click', () => document.body.classList.add('player-hidden'));
 $('playerMini').addEventListener('click', () => document.body.classList.remove('player-hidden'));
 playerTitleUpdate();
+
+
+const toolboxTiles = {
+  home:[['Write song','songTitle'],['Make beat','beatMix'],['Open library','personalSourceSearch'],['Combine','multiTitle']],
+  studio:[['Mix','beatMix'],['Tempo','tempo'],['Auto beat','autoBeat'],['Play','playBeat']],
+  song:[['Title','songTitle'],['Lyrics','songLyrics'],['Improve','improveSong'],['Play','playRemix']],
+  video:[['Load video','videoFile'],['Title','videoTitle'],['Camera','startVideoCamera'],['Frame','exportFrame']],
+  visuals:[['Prompt','visualPrompt'],['Audio','addVisualAudio'],['Character','visualCharacterName'],['Create','createVisual']],
+  picture:[['Load','picFile'],['Brightness','brightness'],['Contrast','contrast'],['Save','savePicture']],
+  vaults:[['Write','vaultText'],['File','saveBlock'],['Search','vaultSearch'],['Export','exportBlocks']],
+  library:[['Sources','personalSourceSearch'],['Build','buildPersonalLibrary'],['Import','pullWebSource'],['Storage','scanStorageMaterials']],
+  ebooks:[['Import','ebookFile'],['Read','readerText'],['Edit','docText'],['Export','exportEpub']],
+  browser:[['Search','browserSearch'],['AI Mode','browserAiMode'],['Go','browserGo'],['Shortcuts','browserSearch']],
+  plans:[['Plan','planSelect'],['Server','serverUrl'],['Usage','usageText'],['Account','settingsAccountName']],
+  settings:[['Wallpaper','chooseWallpaperPhoto'],['Ringtone','ringtoneName'],['Admin','requestAdminMode'],['Account','settingsAccountName']],
+  multi:[['Music','multiLoadMusic'],['Video','multiLoadVideo'],['Text','multiText'],['Combine','multiCombine']]
+};
+function addToolboxTiles(){
+  document.querySelectorAll('.tab').forEach(tab => {
+    const name = tab.id.replace('tab-','');
+    if(tab.querySelector('.toolbox-tiles')) return;
+    const tiles = toolboxTiles[name] || [['Guide','bryarInput'],['Process','bryarInput'],['Save','bryarInput'],['Export','bryarInput']];
+    const strip = document.createElement('div'); strip.className = 'toolbox-tiles';
+    strip.innerHTML = tiles.map((tile,i) => '<button class="toolbox-tile tile-' + 'abcd'[i%4] + '" data-tool-target="' + tile[1] + '"><span>' + tile[0] + '</span><span>›</span></button>').join('');
+    tab.insertBefore(strip, tab.firstChild);
+  });
+  document.querySelectorAll('[data-tool-target]').forEach(btn => btn.addEventListener('click', () => { const el = $(btn.dataset.toolTarget); if(el){ highlightBryarSteps([btn.dataset.toolTarget]); if(el.focus) el.focus(); } }));
+}
+function multiProjectData(){
+  return {id:'multi-' + Date.now().toString(36), title:$('multiTitle').value.trim() || 'Combined project', useMusic:$('multiUseMusic').checked, useVideo:$('multiUseVideo').checked, useText:$('multiUseText').checked, music:{title:$('songTitle').value, style:$('songStyle').value, lyrics:$('songLyrics').value, fileName:songFileName || ''}, video:{title:$('videoTitle').value, status:$('videoStatus') ? $('videoStatus').textContent : ''}, text:{title:$('multiTextTitle').value, body:$('multiText').value}, date:new Date().toISOString()};
+}
+function loadMultiProjects(){ try{ return JSON.parse(localStorage.getItem('seraphiym_multi_projects') || '[]'); }catch(e){ return []; } }
+function renderMultiProjects(){ const list = loadMultiProjects(); $('multiProjectList').innerHTML = list.slice(0,8).map(p => '<div class="block"><strong>' + escapeHtml(p.title) + '</strong><br><span class="small">' + [p.useMusic?'Music':'',p.useVideo?'Video':'',p.useText?'Text':''].filter(Boolean).join(' + ') + '</span></div>').join(''); }
+function drawMultiPreview(){
+  const canvas = $('multiCanvas'); const ctx = canvas.getContext('2d'); const p = multiProjectData();
+  const grad = ctx.createLinearGradient(0,0,720,900); grad.addColorStop(0,'#312e81'); grad.addColorStop(.55,'#7c2d12'); grad.addColorStop(1,'#064e3b'); ctx.fillStyle = grad; ctx.fillRect(0,0,720,900);
+  const v = $('videoPreview'); if(p.useVideo && v && v.style.display !== 'none' && v.videoWidth){ try{ ctx.drawImage(v,0,0,720,520); }catch(e){} }
+  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0,520,720,380); ctx.fillStyle = '#fff'; ctx.font = 'bold 42px system-ui'; ctx.fillText(p.title.slice(0,28), 36, 590);
+  ctx.font = '28px system-ui'; if(p.useMusic) ctx.fillText(('Music: ' + (p.music.title || p.music.fileName || 'song')).slice(0,42), 36, 650);
+  if(p.useVideo) ctx.fillText(('Video: ' + (p.video.title || 'video')).slice(0,42), 36, 700);
+  if(p.useText) ctx.fillText((p.text.body || p.text.title || 'Text project').slice(0,42), 36, 750);
+}
+$('multiLoadMusic').addEventListener('click', () => { $('multiMusicStatus').textContent = 'Music: ' + ($('songTitle').value || songFileName || 'current song sheet'); drawMultiPreview(); });
+$('multiOpenMusic').addEventListener('click', () => { openTab('song'); highlightBryarSteps(['songTitle','songLyrics','improveSong','playRemix']); });
+$('multiLoadVideo').addEventListener('click', () => { $('multiVideoStatus').textContent = 'Video: ' + ($('videoTitle').value || 'current video window'); drawMultiPreview(); });
+$('multiOpenVideo').addEventListener('click', () => { openTab('video'); highlightBryarSteps(['videoFile','videoTitle','videoPreview']); });
+$('multiLoadText').addEventListener('click', () => { $('multiTextTitle').value = $('docTitle') ? $('docTitle').value : ''; $('multiText').value = $('docText') ? $('docText').value : $('songLyrics').value; drawMultiPreview(); });
+$('multiOpenText').addEventListener('click', () => { openTab('ebooks'); highlightBryarSteps(['docTitle','docText']); });
+$('multiCombine').addEventListener('click', () => { const p = multiProjectData(); const list = loadMultiProjects(); list.unshift(p); localStorage.setItem('seraphiym_multi_projects', JSON.stringify(list.slice(0,30))); if(fileBlock('Combined project: ' + p.title + '\nMusic: ' + p.music.title + '\nVideo: ' + p.video.title + '\nText: ' + p.text.body, 'Production', '[INTERNAL]')) $('multiStatus').textContent = 'Combined project saved to Vaults.'; drawMultiPreview(); renderMultiProjects(); });
+$('multiPlay').addEventListener('click', () => { const p = multiProjectData(); if(p.useMusic && songBuffer) playRemix(); if(p.useVideo){ const v = $('videoPreview'); if(v && (v.src || v.srcObject)) v.play(); } $('multiStatus').textContent = 'Combined playback started.'; });
+$('multiStop').addEventListener('click', () => { playerStopAll(); $('multiStatus').textContent = 'Combined playback stopped.'; });
+$('multiExportPng').addEventListener('click', () => { drawMultiPreview(); $('multiCanvas').toBlob(blob => { if(blob) saveBlobFile('seraphiym-multi-preview.png', blob); $('multiStatus').textContent = 'Preview PNG exported.'; }); });
+$('multiExportPackage').addEventListener('click', () => { saveTextFile('seraphiym-multi-project.json', JSON.stringify(multiProjectData(), null, 2)); $('multiStatus').textContent = 'Combined package exported.'; });
+addToolboxTiles(); renderMultiProjects(); try{ drawMultiPreview(); }catch(e){}
 
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
