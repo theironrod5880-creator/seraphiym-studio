@@ -153,6 +153,21 @@
   .multi-slot{border-radius:20px;padding:14px;border:1px solid var(--line)}
   .slot-music{background:linear-gradient(145deg,#312e81,#7c3aed)} .slot-video{background:linear-gradient(145deg,#7f1d1d,#ea580c)} .slot-text{background:linear-gradient(145deg,#064e3b,#0e7490)}
   #multiCanvas{width:100%;border-radius:18px;border:1px solid var(--line);background:#05040c}
+
+  #controlCenter{position:fixed;left:10px;right:10px;bottom:88px;z-index:47;background:rgba(13,11,29,.98);border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 36px rgba(0,0,0,.5);overflow:hidden}
+  .control-handle{display:flex;gap:7px;align-items:center;padding:7px;background:linear-gradient(120deg,#312e81,#065f46 55%,#7c2d12)}
+  #controlToggle{font-weight:900;border-radius:999px;background:#fff;color:#111}
+  .control-tabs{display:flex;gap:6px;flex:1;overflow-x:auto}
+  .control-tabs button{border-radius:999px;white-space:nowrap;padding:8px 11px}
+  .control-tabs button.active{background:var(--accent);color:#17112f;font-weight:900}
+  .control-layer{display:none;max-height:42vh;overflow:auto;padding:8px}
+  body.control-open .control-layer.active{display:block}
+  #controlCenter #bryarBar,#controlCenter #playerDock{position:static;left:auto;right:auto;bottom:auto;margin:0;box-shadow:none}
+  #bryarMini,#playerMini{display:none!important}
+  body.bryar-hidden #bryarBar,body.player-hidden #playerDock{display:block}
+  .action-layer-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .action-layer-grid button{border-radius:16px;padding:13px;font-weight:800}
+  main{padding-bottom:170px}
 </style>
 </head>
 <body>
@@ -164,6 +179,9 @@
   <span class="badge" id="planBadge">Free</span>
 </header>
 
+<section id="controlCenter" aria-label="Control center">
+  <div class="control-handle"><button id="controlToggle">Controls ▾</button><div class="control-tabs"><button data-control-layer="bryar" class="active">Bryar</button><button data-control-layer="player">Player</button><button data-control-layer="actions">Actions</button></div></div>
+  <div class="control-layer active" id="layer-bryar">
 <section id="bryarBar" aria-label="Bryar">
   <div class="bryar-search">
     <button class="bryar-icon" id="bryarPlus" aria-label="Bryar actions">＋</button>
@@ -178,13 +196,17 @@
     <div id="bryarReply"></div>
   </div>
 </section>
-<button id="bryarMini" aria-label="Open Bryar">B</button>
+  </div>
+  <div class="control-layer" id="layer-player">
 <section id="playerDock" aria-label="Player">
   <div class="player-top"><span id="playerTitle">Player ready</span><select id="playerMode" style="width:auto;padding:8px"><option value="song">Song</option><option value="video">Video</option><option value="beat">Beat</option></select><button id="playerHide">Hide</button></div>
   <div id="playerControls"><button id="playerPrev">⏮</button><button class="primary" id="playerPlay">▶</button><button id="playerStop">■</button><button id="playerNext">⏭</button><input id="playerVolume" type="range" min="0" max="1.5" step="0.01" value="0.9" aria-label="Volume"></div>
   <p id="playerStatus" class="small" style="margin:6px 2px 0">Song, video, and beat controls stay here.</p>
 </section>
-<button id="playerMini" aria-label="Open player">▶</button>
+  </div>
+  <div class="control-layer" id="layer-actions"><div class="action-layer-grid"><button data-ai-action="guide" data-ai-context="home">Guide me</button><button data-ai-action="process" data-ai-context="home">Process this</button><button id="controlPlay">Play</button><button id="controlStop">Stop</button><button data-open="multi">Multi Studio</button><button data-open="library">Library</button><button data-open="song">Song</button><button data-open="video">Video</button></div></div>
+</section>
+
 
 
 <nav aria-label="Studio tabs">
@@ -1375,7 +1397,7 @@ async function askBryar(){
   $('bryarInput').value = '';
 }
 
-function showBryarPanel(){ document.body.classList.remove('bryar-hidden'); $('bryarBar').classList.add('open'); }
+function showBryarPanel(){ document.body.classList.remove('bryar-hidden'); $('bryarBar').classList.add('open'); if(typeof openControlLayer === 'function') openControlLayer('bryar'); }
 function hideBryarPanel(){ $('bryarBar').classList.remove('open'); }
 function clearBryarHighlights(){ document.querySelectorAll('.bryar-highlight').forEach(el => el.classList.remove('bryar-highlight')); }
 function highlightBryarSteps(ids){
@@ -1406,8 +1428,8 @@ function bryarRoute(q){
 }
 $('bryarPlus').addEventListener('click', () => { showBryarPanel(); $('bryarBar').classList.toggle('quick-open'); });
 $('bryarClose').addEventListener('click', hideBryarPanel);
-$('bryarHide').addEventListener('click', () => { hideBryarPanel(); document.body.classList.add('bryar-hidden'); });
-$('bryarMini').addEventListener('click', () => { document.body.classList.remove('bryar-hidden'); $('bryarInput').focus(); });
+$('bryarHide').addEventListener('click', () => { hideBryarPanel(); closeControlCenter(); });
+if($('bryarMini')) $('bryarMini').addEventListener('click', () => { document.body.classList.remove('bryar-hidden'); $('bryarInput').focus(); });
 $('bryarSplit').addEventListener('click', () => { document.body.classList.toggle('bryar-split'); showBryarPanel(); $('bryarSplit').textContent = document.body.classList.contains('bryar-split') ? '▣' : '▦'; });
 
 
@@ -1436,8 +1458,8 @@ $('playerPrev').addEventListener('click', () => $('playerMode').value === 'video
 $('playerNext').addEventListener('click', () => $('playerMode').value === 'video' ? playerSeek(1) : playerChangeSong(1));
 $('playerVolume').addEventListener('input', playerApplyVolume);
 $('playerMode').addEventListener('change', playerTitleUpdate);
-$('playerHide').addEventListener('click', () => document.body.classList.add('player-hidden'));
-$('playerMini').addEventListener('click', () => document.body.classList.remove('player-hidden'));
+$('playerHide').addEventListener('click', () => closeControlCenter());
+if($('playerMini')) $('playerMini').addEventListener('click', () => document.body.classList.remove('player-hidden'));
 playerTitleUpdate();
 
 
@@ -1493,6 +1515,19 @@ $('multiStop').addEventListener('click', () => { playerStopAll(); $('multiStatus
 $('multiExportPng').addEventListener('click', () => { drawMultiPreview(); $('multiCanvas').toBlob(blob => { if(blob) saveBlobFile('seraphiym-multi-preview.png', blob); $('multiStatus').textContent = 'Preview PNG exported.'; }); });
 $('multiExportPackage').addEventListener('click', () => { saveTextFile('seraphiym-multi-project.json', JSON.stringify(multiProjectData(), null, 2)); $('multiStatus').textContent = 'Combined package exported.'; });
 addToolboxTiles(); renderMultiProjects(); try{ drawMultiPreview(); }catch(e){}
+
+
+function openControlLayer(name){
+  document.body.classList.add('control-open');
+  document.querySelectorAll('[data-control-layer]').forEach(btn => btn.classList.toggle('active', btn.dataset.controlLayer === name));
+  document.querySelectorAll('.control-layer').forEach(layer => layer.classList.toggle('active', layer.id === 'layer-' + name));
+  $('controlToggle').textContent = 'Controls ▴';
+}
+function closeControlCenter(){ document.body.classList.remove('control-open'); $('controlToggle').textContent = 'Controls ▾'; }
+$('controlToggle').addEventListener('click', () => { if(document.body.classList.contains('control-open')) closeControlCenter(); else openControlLayer(document.querySelector('[data-control-layer].active')?.dataset.controlLayer || 'bryar'); });
+document.querySelectorAll('[data-control-layer]').forEach(btn => btn.addEventListener('click', () => openControlLayer(btn.dataset.controlLayer)));
+$('controlPlay').addEventListener('click', () => { openControlLayer('player'); playerPlay(); });
+$('controlStop').addEventListener('click', () => { playerStopAll(); openControlLayer('player'); });
 
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
