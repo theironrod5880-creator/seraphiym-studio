@@ -168,6 +168,22 @@
   .action-layer-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
   .action-layer-grid button{border-radius:16px;padding:13px;font-weight:800}
   main{padding-bottom:170px}
+
+  #actionTabset{display:none;position:fixed;left:0;right:0;bottom:0;z-index:48;background:rgba(8,6,20,.98);border-top:1px solid var(--line);padding:7px}
+  body.nav-action #actionTabset{display:block}
+  body.nav-action nav{display:none}
+  body.nav-action #controlCenter{bottom:76px}
+  .action-groups{display:flex;gap:7px}
+  .action-groups button{flex:1;border-radius:999px;padding:11px 6px;font-weight:900}
+  .action-groups button.active{background:var(--accent);color:#17112f}
+  #actionPanel{display:none;margin-bottom:7px;background:linear-gradient(145deg,#1d1a33,#312e81 55%,#065f46);border:1px solid var(--line);border-radius:22px;padding:10px;max-height:46vh;overflow:auto}
+  body.action-panel-open #actionPanel{display:block}
+  .action-subtabs,.action-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .action-subtabs button,.action-actions button{border-radius:999px;padding:9px 12px}
+  .action-subtabs button.active{background:var(--accent2);color:#08131f;font-weight:900}
+  body.style-calm .tab .card{background:#17142c!important}
+  body.tiles-simple .toolbox-tile{background:#241f45!important;height:96px}
+  body.control-always-open .control-layer.active{display:block}
 </style>
 </head>
 <body>
@@ -208,6 +224,15 @@
 </section>
 
 
+
+<section id="actionTabset" aria-label="Action tabs">
+  <div id="actionPanel">
+    <div class="row" style="justify-content:space-between"><strong id="actionPanelTitle">Create</strong><button id="actionPanelClose">Close</button></div>
+    <div class="action-subtabs" id="actionSubtabs"></div>
+    <div class="action-actions" id="actionActions"></div>
+  </div>
+  <div class="action-groups"><button data-action-group="create">Create</button><button data-action-group="media">Media</button><button data-action-group="study">Study</button><button data-action-group="system">System</button></div>
+</section>
 
 <nav aria-label="Studio tabs">
   <button data-tab="home" class="active">Home</button>
@@ -811,6 +836,22 @@
       <label for="wallpaperFile">Upload wallpaper picture</label>
       <input id="wallpaperFile" type="file" accept="image/*">
       <p id="wallpaperStatus" class="small"></p>
+    </div>
+    <div class="card">
+      <h3>Layout and style options</h3>
+      <p class="small">These options save on this device so the app can keep different styles and functions.</p>
+      <label for="navStyleSelect">Bottom tab style</label>
+      <select id="navStyleSelect"><option value="classic">Classic bottom tabs</option><option value="action">Action dropdown tabset</option></select>
+      <label for="controlStyleSelect">Bryar and player controls</label>
+      <select id="controlStyleSelect"><option value="dropdown">Dropdown layers</option><option value="always">Always open layer</option></select>
+      <label for="colorStyleSelect">Color style</label>
+      <select id="colorStyleSelect"><option value="colorful">Colorful cards</option><option value="calm">Calm dark cards</option></select>
+      <label for="tileStyleSelect">Toolbox tile style</label>
+      <select id="tileStyleSelect"><option value="colorful">Colorful tiles</option><option value="simple">Simple tiles</option></select>
+      <label for="layoutPresetSelect">Layout preset</label>
+      <select id="layoutPresetSelect"><option value="custom">Custom</option><option value="creator">Creator preset</option><option value="study">Study preset</option><option value="simple">Simple preset</option></select>
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveLayoutOptions">Save layout options</button><button id="resetLayoutOptions">Reset layout options</button></div>
+      <p id="layoutOptionsStatus" class="small">Layout options save on this device.</p>
     </div>
     <div class="card">
       <h3>Ringtone maker</h3>
@@ -1528,6 +1569,52 @@ $('controlToggle').addEventListener('click', () => { if(document.body.classList.
 document.querySelectorAll('[data-control-layer]').forEach(btn => btn.addEventListener('click', () => openControlLayer(btn.dataset.controlLayer)));
 $('controlPlay').addEventListener('click', () => { openControlLayer('player'); playerPlay(); });
 $('controlStop').addEventListener('click', () => { playerStopAll(); openControlLayer('player'); });
+
+
+const actionGroups = {
+  create:[['Song','song'],['Beat','studio'],['Multi','multi'],['Visuals','visuals']],
+  media:[['Video','video'],['Picture','picture'],['Explore','explore'],['Profile','profile']],
+  study:[['Library','library'],['Ebooks','ebooks'],['Vaults','vaults'],['Browser','browser']],
+  system:[['Home','home'],['Plans','plans'],['Settings','settings']]
+};
+let activeActionGroup = 'create';
+function loadLayoutOptions(){ try{ return Object.assign({nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom'}, JSON.parse(localStorage.getItem('seraphiym_layout_options') || '{}')); }catch(e){ return {nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom'}; } }
+function applyLayoutOptions(){
+  const o = loadLayoutOptions();
+  document.body.classList.toggle('nav-action', o.nav === 'action');
+  document.body.classList.toggle('control-always-open', o.control === 'always');
+  document.body.classList.toggle('style-calm', o.color === 'calm');
+  document.body.classList.toggle('tiles-simple', o.tiles === 'simple');
+  if(o.control === 'always') openControlLayer(document.querySelector('[data-control-layer].active')?.dataset.controlLayer || 'bryar');
+  if($('navStyleSelect')){ $('navStyleSelect').value = o.nav; $('controlStyleSelect').value = o.control; $('colorStyleSelect').value = o.color; $('tileStyleSelect').value = o.tiles; $('layoutPresetSelect').value = o.preset || 'custom'; }
+}
+function saveLayoutOptionsFromForm(){
+  let o = {nav:$('navStyleSelect').value, control:$('controlStyleSelect').value, color:$('colorStyleSelect').value, tiles:$('tileStyleSelect').value, preset:$('layoutPresetSelect').value};
+  if(o.preset === 'creator') o = {nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'creator'};
+  if(o.preset === 'study') o = {nav:'action',control:'always',color:'calm',tiles:'simple',preset:'study'};
+  if(o.preset === 'simple') o = {nav:'classic',control:'dropdown',color:'calm',tiles:'simple',preset:'simple'};
+  localStorage.setItem('seraphiym_layout_options', JSON.stringify(o)); applyLayoutOptions(); $('layoutOptionsStatus').textContent = 'Layout options saved on this device.';
+}
+function renderActionGroup(group){
+  activeActionGroup = group;
+  document.querySelectorAll('[data-action-group]').forEach(btn => btn.classList.toggle('active', btn.dataset.actionGroup === group));
+  $('actionPanelTitle').textContent = group.charAt(0).toUpperCase() + group.slice(1);
+  $('actionSubtabs').innerHTML = actionGroups[group].map(item => '<button data-action-tab="' + item[1] + '">' + item[0] + '</button>').join('');
+  $('actionActions').innerHTML = '';
+  document.querySelectorAll('[data-action-tab]').forEach(btn => btn.addEventListener('click', () => renderActionTab(btn.dataset.actionTab)));
+}
+function renderActionTab(tab){
+  openTab(tab);
+  document.querySelectorAll('[data-action-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.actionTab === tab));
+  const actions = toolboxTiles[tab] || [['Guide','bryarInput']];
+  $('actionActions').innerHTML = actions.map(a => '<button data-action-target="' + a[1] + '">' + a[0] + '</button>').join('');
+  document.querySelectorAll('[data-action-target]').forEach(btn => btn.addEventListener('click', () => { const el = $(btn.dataset.actionTarget); if(el){ highlightBryarSteps([btn.dataset.actionTarget]); if(el.focus) el.focus(); } document.body.classList.remove('action-panel-open'); }));
+}
+document.querySelectorAll('[data-action-group]').forEach(btn => btn.addEventListener('click', () => { renderActionGroup(btn.dataset.actionGroup); document.body.classList.add('action-panel-open'); }));
+$('actionPanelClose').addEventListener('click', () => document.body.classList.remove('action-panel-open'));
+$('saveLayoutOptions').addEventListener('click', saveLayoutOptionsFromForm);
+$('resetLayoutOptions').addEventListener('click', () => { localStorage.removeItem('seraphiym_layout_options'); applyLayoutOptions(); $('layoutOptionsStatus').textContent = 'Layout options reset.'; });
+renderActionGroup('create'); applyLayoutOptions();
 
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
