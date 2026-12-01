@@ -230,6 +230,9 @@
   .home-function{background-size:cover;background-position:center;text-shadow:0 2px 10px rgba(0,0,0,.65)}
   #adminTileEditor{display:none}
   body.admin-on #adminTileEditor{display:block}
+
+  .genre-reggae{background:linear-gradient(135deg,#facc15,#16a34a,#dc2626)}.genre-house{background:linear-gradient(135deg,#0f766e,#2563eb)}.genre-kpop{background:linear-gradient(135deg,#db2777,#7c3aed)}.genre-rock{background:linear-gradient(135deg,#0f766e,#111827)}.genre-country{background:linear-gradient(135deg,#f59e0b,#dc2626)}.genre-rnb{background:linear-gradient(135deg,#ef4444,#f59e0b)}
+  .profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.profile-actions button{border-radius:999px}.album-row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px}.album-card{min-width:150px;text-align:left}.album-cover{height:150px;border-radius:18px;display:flex;align-items:flex-end;padding:12px;color:#fff;font-weight:850;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 </style>
 </head>
 <body>
@@ -356,12 +359,24 @@
       <iframe id="browserFrame" title="Browser window" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
       <p class="small">Some sites refuse to open inside other apps. If a page stays blank, open it in the phone browser.</p>
     </div>
-    <div class="home-promo"><div><h3>Make your sound every day.</h3><p>Open Bryar studio tools, stems, visuals, ebooks, and more.</p></div><button data-open="plans">Upgrade</button></div>
+    <div class="home-promo"><div><h3>Visuals: Set your sound in motion.</h3><p>Turn any song into videos that move with the music.</p></div><button data-open="visuals">Try Now</button></div>
     <div class="daily-head"><h2>Make a song every day</h2><div class="streak-pill">🔥 <span id="dailyStreak">0</span></div></div>
     <div class="daily-row">
       <button class="daily-card daily-photo" data-daily="photo"><span>Turn any photo into a song</span><span><small id="dailyTimer">--:--:--</small></span><span class="daily-icon">▣</span></button>
-      <button class="daily-card daily-message" data-daily="message"><span>Turn your unsent message into a song</span><span class="daily-icon">✎</span></button>
-      <button class="daily-card daily-vent" data-daily="vent"><span>Vent into a song</span><span class="daily-icon">♪</span></button>
+      <button class="daily-card daily-message" data-daily="sorry"><span>Say sorry with a song</span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-vent" data-daily="beatbox"><span>Beatbox a beat into a song</span><span class="daily-icon">♪</span></button>
+      <button class="daily-card daily-testimony" data-daily="baddate"><span>Turn a bad date into a song</span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-photo" data-daily="hook"><span>Turn your hook into a full song</span><span class="daily-icon">✎</span></button>
+      <button class="daily-card daily-message" data-daily="rhythm"><span>Tap a rhythm into a song</span><span class="daily-icon">♪</span></button>
+      <button class="daily-card daily-vent" data-daily="cheer"><span>Cheer someone up with a song</span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-testimony" data-daily="apology"><span>Send an apology in a love song</span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-photo" data-daily="friend"><span>Rap about your friend, get the full track</span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-message" data-daily="singline"><span>Sing a line, get a full song</span><span class="daily-icon">♪</span></button>
+      <button class="daily-card daily-vent" data-daily="roast"><span>Roast your selfie photo in a song</span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-testimony" data-daily="vibe"><span>Make a song from a vibe</span><span class="daily-icon">✦</span></button>
+      <button class="daily-card daily-photo" data-daily="language"><span>Make a song in a language, get a song</span><span class="daily-icon">✎</span></button>
+      <button class="daily-card daily-message" data-daily="argument"><span>Settle an argument in song</span><span class="daily-icon">▣</span></button>
+      <button class="daily-card daily-vent" data-daily="hum"><span>Hum a melody into a song</span><span class="daily-icon">♪</span></button>
       <button class="daily-card daily-testimony" data-daily="testimony"><span>Turn testimony into a song</span><span class="daily-icon">✦</span></button>
     </div>
     <div class="home-feed"><canvas id="homeFeedCanvas" width="720" height="900"></canvas><div class="home-feed-body"><h3 id="homeFeedTitle">Today’s creation</h3><p class="small">Start with a daily card, then shape it in Song, Visuals, Beat Studio, or Vaults.</p><div class="row"><button class="primary" data-open="visuals">Open Visuals</button><button data-open="song">Write song</button><button data-open="studio">Make beat</button></div></div></div>
@@ -893,7 +908,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.3</p>
+        <p>Seraphiym Studio 4.4</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1158,7 +1173,7 @@
   <section class="tab" id="tab-explore">
     <div class="card ai-panel"><h3>Bryar AI Explore Guide</h3><p class="small">Bryar can guide discovery, process a genre choice, improve a search, and name the next song step.</p><div class="row"><button data-ai-action="guide" data-ai-context="explore">Guide me</button><button data-ai-action="process" data-ai-context="explore">Process this</button><button data-ai-action="improve" data-ai-context="explore">Improve</button><button data-ai-action="next" data-ai-context="explore">Next step</button></div><p class="small ai-context-note" id="aiNote-explore">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="search-pill"><span>⌕</span><input id="exploreSearch" placeholder="Search"></div>
-    <div class="quick-row"><button class="quick-card" data-explore-filter="liked">Liked Songs</button><button class="quick-card" data-explore-filter="best">Best of Seraphiym</button><button class="quick-card" data-explore-filter="published">Published</button></div>
+    <div class="quick-row"><button class="quick-card" data-explore-filter="liked">Liked Songs</button><button class="quick-card" data-explore-filter="best">Best of v6</button><button class="quick-card" data-explore-filter="published">Published</button></div>
     <div class="daily-head"><h2>Best Of</h2><button data-open="library">More ›</button></div>
     <div class="genre-row">
       <button class="genre-card genre-gothic" data-genre="Southern Gothic">Southern Gothic</button>
@@ -1166,6 +1181,12 @@
       <button class="genre-card genre-jazz" data-genre="Jazz">Jazz</button>
       <button class="genre-card genre-dnb" data-genre="DnB">DnB</button>
       <button class="genre-card genre-testimony" data-genre="Testimony">Testimony</button>
+      <button class="genre-card genre-reggae" data-genre="Reggae">Reggae</button>
+      <button class="genre-card genre-house" data-genre="House">House</button>
+      <button class="genre-card genre-kpop" data-genre="K-Pop">K-Pop</button>
+      <button class="genre-card genre-rock" data-genre="Rock">Rock</button>
+      <button class="genre-card genre-country" data-genre="Country">Country</button>
+      <button class="genre-card genre-rnb" data-genre="R&B">R&B</button>
     </div>
     <div class="daily-head"><h2>For You</h2><button data-open="song">More ›</button></div>
     <div id="exploreForYou"></div>
@@ -1175,6 +1196,10 @@
   <section class="tab" id="tab-profile">
     <div class="card ai-panel"><h3>Bryar AI Profile Guide</h3><p class="small">Bryar can guide the profile, process recent songs, improve the public page, and name the next release step.</p><div class="row"><button data-ai-action="guide" data-ai-context="profile">Guide me</button><button data-ai-action="process" data-ai-context="profile">Process this</button><button data-ai-action="improve" data-ai-context="profile">Improve</button><button data-ai-action="next" data-ai-context="profile">Next step</button></div><p class="small ai-context-note" id="aiNote-profile">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="profile-cover"><div class="row"><div class="profile-avatar" id="profileAvatar">P</div><div style="flex:1"><h2 id="profileName">Praise Jah Productions</h2><p id="profileHandle">@borninthemud</p><p class="small" id="profileStats">0 songs · 0 liked · 0 published</p></div><button class="primary" data-open="song">▶</button></div></div>
+    <div class="profile-actions"><button id="profileShare">Share</button><button data-open="shortcuts">Notifications</button><button data-open="settings">Settings</button><button data-open="plans">Pro</button></div>
+    <div class="card"><h3>Praise Jah Productions</h3><p class="small" id="profileBio">I'm nobody God is Everything</p><div class="row"><button>southern gothic hip hop</button><button>apocalyptic</button><button>folk</button><button id="profileEdit">Edit</button></div><p id="profileActionStatus" class="small"></p></div>
+    <div class="daily-head"><h2>Albums</h2><button data-open="library">More ›</button></div>
+    <div class="album-row" id="profileAlbums"></div>
     <div class="daily-head"><h2>Creators to Follow</h2><button id="hideCreators">Hide</button></div>
     <div class="quick-row" id="creatorRow">
       <div class="creator-card"><h3>Southern Gothic</h3><p class="small">dusty, banjo, testimony</p><button data-follow="Southern Gothic">Follow</button></div>
@@ -2851,10 +2876,28 @@ document.querySelectorAll('[data-daily]').forEach(btn => btn.addEventListener('c
   if(kind === 'message'){ setSongStarter('Unsent Message', '[Verse]\nI wrote it down but never sent it\n'); openTab('song'); }
   if(kind === 'vent'){ setSongStarter('Vent', '[Verse]\nI need to get this off my chest\n'); openTab('song'); }
   if(kind === 'testimony'){ setSongStarter('Testimony', '[Verse]\nI was down in the mud but mercy found me\n'); openTab('song'); }
+  const starters = {sorry:['Say Sorry','[Verse]\nI am sorry for the words I let fall\n'],beatbox:['Beatbox Beat','[Verse]\nBoom bap heartbeat on a dusty road\n'],baddate:['Bad Date Song','[Verse]\nThat night went sideways but I made it home\n'],hook:['Full Song Hook','[Chorus]\nHere is the hook, now carry it home\n'],rhythm:['Tap Rhythm','[Verse]\nTap tap rhythm on the table top\n'],cheer:['Cheer Up Song','[Verse]\nHold on friend, the morning is coming\n'],apology:['Apology Love Song','[Verse]\nForgive me love, I am learning to stay\n'],friend:['Friend Rap','[Verse]\nThis one is for my friend who stayed true\n'],singline:['Sing a Line','[Verse]\nOne line sung soft became a song\n'],roast:['Selfie Roast','[Verse]\nThat selfie grin is doing the most\n'],vibe:['Vibe Song','[Verse]\nLate light falling on a quiet road\n'],language:['Language Song','[Verse]\nSing it plain so every heart can hear\n'],argument:['Settle It in Song','[Verse]\nLet the song say what pride could not\n'],hum:['Hummed Melody','[Verse]\nI hummed a tune and it found the words\n']};
+  if(starters[kind]){ setSongStarter(starters[kind][0], starters[kind][1]); openTab(kind === 'beatbox' || kind === 'rhythm' ? 'studio' : 'song'); }
   drawHomeFeed();
 }));
 renderDailyStreak(); updateDailyTimer(); setInterval(updateDailyTimer, 1000); drawHomeFeed();
 
+
+
+const catalogSongs = [
+  {id:'catalog-lord-house',title:'Except the LORD Build the House',style:'Southern Gothic hip-hop, testimony',duration:'5:23',plays:'3 · Joe',liked:true,published:true},
+  {id:'catalog-iron-horseman',title:'Iron Horseman',style:'Southern Gothic hip-hop, dusty road',duration:'6:09',plays:'7 · Joshua Henleyj247',published:true},
+  {id:'catalog-devil-door',title:'Devil at My Door',style:'Southern Gothic hip-hop, apocalyptic',duration:'1:49',plays:'14 · danny',liked:true},
+  {id:'catalog-gospel-according',title:'Gospel According to a',style:'Southern Gothic hip-hop, spoken word',duration:'4:27',plays:'16',published:true},
+  {id:'catalog-diamonds-flint',title:'Diamonds and Flint',style:'Southern Gothic hip-hop, folk',duration:'4:49',plays:'5',published:true},
+  {id:'catalog-light-shining',title:'His Light Shining Through the',style:'Southern Gothic hip-hop, dusty, stripped-down',duration:'3:12',plays:'v6',liked:true},
+  {id:'catalog-coal-call',title:'The Coal and the Call',style:'Southern Gothic hip-hop, gangster rap, dusty',duration:'4:04',plays:'v6',published:true},
+  {id:'catalog-daddyz-letter',title:"Daddy'z love letter",style:'Southern Gothic hip-hop, banjo lead',duration:'5:15',plays:'v6',liked:true}
+];
+function allExploreSongs(){ const local = loadMySongs(); const ids = new Set(local.map(s => s.id)); return local.concat(catalogSongs.filter(s => !ids.has(s.id))); }
+function bindOpenButtons(scope){
+  (scope || document).querySelectorAll('[data-open]').forEach(btn => { if(btn.dataset.boundOpen) return; btn.dataset.boundOpen = '1'; btn.addEventListener('click', () => openTab(btn.dataset.open)); });
+}
 
 let exploreFilter = 'all', libraryFilter = 'all';
 function songRows(songs){
@@ -2862,10 +2905,10 @@ function songRows(songs){
   return songs.map(s => '<div class="song-row"><div class="song-cover">' + escapeHtml(s.duration || '♪') + '</div><div class="song-row-main"><strong>' + escapeHtml(s.title || 'Untitled') + '</strong><span>' + escapeHtml((s.style || 'Seraphiym song').slice(0,72)) + '</span></div><button data-load-song="' + s.id + '">⋮</button></div>').join('');
 }
 function bindSongRows(){
-  document.querySelectorAll('[data-load-song]').forEach(btn => btn.addEventListener('click', () => { const s = loadMySongs().find(x => x.id === btn.dataset.loadSong); if(!s) return; $('songTitle').value = s.title || ''; $('songStyle').value = s.style || $('songStyle').value; $('songLyrics').value = s.lyrics || ''; $('songCount').textContent = $('songLyrics').value.length; openTab('song'); }));
+  document.querySelectorAll('[data-load-song]').forEach(btn => btn.addEventListener('click', () => { const s = allExploreSongs().find(x => x.id === btn.dataset.loadSong); if(!s) return; $('songTitle').value = s.title || ''; $('songStyle').value = s.style || $('songStyle').value; $('songLyrics').value = s.lyrics || ''; $('songCount').textContent = $('songLyrics').value.length; openTab('song'); }));
 }
 function filteredSongs(filter, query){
-  let songs = loadMySongs();
+  let songs = allExploreSongs();
   if(filter === 'liked') songs = songs.filter(s => s.liked);
   if(filter === 'published') songs = songs.filter(s => s.published);
   if(filter === 'best') songs = songs.filter(s => s.liked || s.published || s.pinned);
@@ -2876,7 +2919,7 @@ function renderExplore(){
   const q = $('exploreSearch') ? $('exploreSearch').value : '';
   const songs = filteredSongs(exploreFilter, q);
   $('exploreForYou').innerHTML = songRows(songs.slice(0,5));
-  $('exploreNewSongs').innerHTML = songRows(loadMySongs().slice(0,5));
+  $('exploreNewSongs').innerHTML = songRows(allExploreSongs().slice(0,5));
   bindSongRows();
 }
 function renderLibraryTemplate(){
@@ -2884,8 +2927,8 @@ function renderLibraryTemplate(){
   if(libraryFilter === 'liked') songs = songs.filter(s => s.liked);
   if(libraryFilter === 'playlists') songs = songs.filter(s => s.playlists && s.playlists.length);
   if(libraryFilter === 'albums') songs = songs.filter(s => s.published);
-  if(libraryFilter === 'visuals'){ $('libraryMySongs').innerHTML = '<p class="small">Visuals live in the Visuals tab. Create one, then export it to Downloads.</p>'; return; }
-  if(libraryFilter === 'calendar'){ $('libraryMySongs').innerHTML = '<p class="small">Calendar view: daily songs are tracked by the Home streak.</p>'; return; }
+  if(libraryFilter === 'visuals'){ $('libraryMySongs').innerHTML = '<div class="card"><h3>Visuals</h3><p class="small">Create a visual from a song, photo, character, or prompt.</p><button class="primary" data-open="visuals">Open Visuals</button></div>'; bindOpenButtons($('libraryMySongs')); return; }
+  if(libraryFilter === 'calendar'){ $('libraryMySongs').innerHTML = '<div class="card"><h3>Daily songs</h3><p class="small">Streak: ' + (localStorage.getItem('seraphiym_daily_streak') || '0') + ' day(s). Make today count.</p><button class="primary" data-open="home">Open daily cards</button></div>'; bindOpenButtons($('libraryMySongs')); return; }
   $('libraryMySongs').innerHTML = songRows(songs);
   bindSongRows();
 }
@@ -2894,13 +2937,17 @@ function renderProfile(){
   const name = account.displayName || 'Praise Jah Productions';
   $('profileName').textContent = name; $('profileAvatar').textContent = name.slice(0,1).toUpperCase();
   $('profileStats').textContent = songs.length + ' songs · ' + songs.filter(s => s.liked).length + ' liked · ' + songs.filter(s => s.published).length + ' published';
-  $('profileRecentSongs').innerHTML = songRows(songs.slice(0,5)); bindSongRows();
+  $('profileRecentSongs').innerHTML = songRows((songs.length ? songs : catalogSongs).slice(0,5)); bindSongRows();
+  const albums = [['Born In The Mud','hf-a'],['Let That White Horse Ride','hf-c'],['Outlaw For the Kingdom','hf-d'],['All Songs','hf-b']];
+  $('profileAlbums').innerHTML = albums.map(a => '<button class="album-card" data-open="library"><span class="album-cover ' + a[1] + '">' + escapeHtml(a[0]) + '</span><strong>' + escapeHtml(a[0]) + '</strong><br><small>Praise Jah Productions</small></button>').join(''); bindOpenButtons($('profileAlbums'));
 }
 if($('exploreSearch')) $('exploreSearch').addEventListener('input', renderExplore);
 document.querySelectorAll('[data-explore-filter]').forEach(btn => btn.addEventListener('click', () => { exploreFilter = btn.dataset.exploreFilter; renderExplore(); }));
 document.querySelectorAll('[data-genre]').forEach(btn => btn.addEventListener('click', () => { $('exploreSearch').value = btn.dataset.genre; renderExplore(); }));
 document.querySelectorAll('[data-library-filter]').forEach(btn => btn.addEventListener('click', () => { libraryFilter = btn.dataset.libraryFilter; document.querySelectorAll('[data-library-filter]').forEach(b => b.classList.toggle('active', b === btn)); renderLibraryTemplate(); }));
 if($('libraryCreateNew')) $('libraryCreateNew').addEventListener('click', () => openTab('song'));
+if($('profileShare')) $('profileShare').addEventListener('click', async () => { const text = 'Praise Jah Productions @borninthemud — Seraphiym Studio'; try{ await navigator.clipboard.writeText(text); $('profileActionStatus').textContent = 'Profile text copied.'; }catch(e){ $('profileActionStatus').textContent = text; } });
+if($('profileEdit')) $('profileEdit').addEventListener('click', () => { openTab('plans'); });
 if($('hideCreators')) $('hideCreators').addEventListener('click', () => { $('creatorRow').style.display = 'none'; });
 document.querySelectorAll('[data-follow]').forEach(btn => btn.addEventListener('click', () => { btn.textContent = btn.textContent === 'Follow' ? 'Following' : 'Follow'; }));
 function wallpaperDataUrl(){
