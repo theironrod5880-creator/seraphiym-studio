@@ -273,19 +273,25 @@
   body.controls-open #controlCenter .control-layer{display:none}
   body.controls-open #controlCenter .control-layer.active{display:block}
   .controls-open-btn{width:100%;margin:10px 0;border-radius:16px}
+
+  body{padding-top:76px}
+  header{position:fixed;top:0;left:0;right:0;z-index:95;height:68px;padding:10px 12px;background:rgba(10,8,22,.98);border-bottom:1px solid var(--line);align-items:center}
+  header h1{font-size:17px;margin:0} header p{display:none}
+  .header-search{flex:1;border-radius:999px;background:#2a2438;color:#cbd5e1;text-align:left;padding:12px 16px;border:1px solid var(--line)}
+  .header-title{display:none}
+  #topTabsPanel{top:76px!important}
+  #accountMenu{top:76px!important}
+  #controlCenter{top:76px!important}
 </style>
 </head>
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <div>
-    <h1>Seraphiym Studio</h1>
-    <p style="margin:4px 0 0">AI studio hosted by Bryar — host, guide, processor, and assistant in every part.</p>
-  </div>
-  <div class="header-actions"><span class="badge" id="planBadge">Free</span><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym</button>
+  <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="accountMenu" aria-label="Account menu">
-  <div class="row"><div class="profile-avatar" id="accountMenuAvatar">P</div><div style="flex:1"><strong id="accountMenuName">Praise Jah Productions</strong><br><small>@borninthemud</small></div><button id="accountMenuClose">Close</button></div>
+  <div class="row"><div class="profile-avatar" id="accountMenuAvatar">P</div><div style="flex:1"><strong id="accountMenuName">Praise Jah Productions</strong><br><small>@borninthemud</small></div><span class="badge" id="planBadge">Free</span><button id="accountMenuClose">Close</button></div>
   <div class="account-menu-actions"><button data-account-open="profile">Profile and picture</button><button data-account-open="public">Public Works</button><button data-account-open="plans">Plans and account</button><button data-account-open="settings">Settings</button></div>
 </section>
 
@@ -976,7 +982,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.9</p>
+        <p>Seraphiym Studio 5.0</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -3079,6 +3085,7 @@ function renderTopTabs(){
   document.querySelectorAll('[data-top-tab]').forEach(btn => btn.addEventListener('click', () => { const tab = btn.dataset.topTab; openTab(tab); const actions = toolboxTiles[tab] || [['Guide','bryarInput']]; $('topTabsActions').innerHTML = actions.map(a => '<button data-top-action="' + a[1] + '">' + a[0] + '</button>').join(''); document.querySelectorAll('[data-top-action]').forEach(ab => ab.addEventListener('click', () => { const el = $(ab.dataset.topAction); if(el){ highlightBryarSteps([ab.dataset.topAction]); if(el.focus) el.focus(); } document.body.classList.remove('top-tabs-open'); })); }));
 }
 if($('controlsOpenBtn')) $('controlsOpenBtn').addEventListener('click', () => { document.body.classList.remove('top-tabs-open'); openControlLayer('bryar'); });
+if($('headerSearchBtn')) $('headerSearchBtn').addEventListener('click', () => { openTab('explore'); const el = $('exploreSearch'); if(el) el.focus(); });
 if($('hamburgerBtn')) $('hamburgerBtn').addEventListener('click', () => { renderTopTabs(); document.body.classList.toggle('top-tabs-open'); });
 if($('topTabsClose')) $('topTabsClose').addEventListener('click', () => document.body.classList.remove('top-tabs-open'));
 if($('topMoreTabs')) $('topMoreTabs').addEventListener('click', () => { renderTopTabs(); document.body.classList.add('top-tabs-open'); });
