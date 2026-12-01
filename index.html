@@ -533,6 +533,17 @@
         <button id="screenshareSource">Screenshare capture</button>
       </div>
       <p id="sourceImportStatus" class="small">Pull a source from the web, phone storage, USB OTG storage, WiFi, Bluetooth, or screenshare.</p>
+      <h3>Storage permission, scan, cleanup</h3>
+      <p class="small">Bryar only scans, deletes duplicates, or organizes after you grant a storage folder and approve each cleanup action.</p>
+      <div class="row" style="margin-top:10px">
+        <button id="requestStoragePermission">Request storage permission</button>
+        <button id="scanStorageMaterials">Scan ledger / library</button>
+        <button id="deleteDuplicateMaterials">Delete duplicates</button>
+        <button id="organizeStorageMaterials">Organize storage</button>
+      </div>
+      <p id="storageScanStatus" class="small">No storage folder granted yet.</p>
+      <div id="storageScanResults"></div>
+
 
     </div>
     <div class="card" id="systemLibraryCard" style="display:none">
@@ -2460,6 +2471,29 @@ $('sourceFileUsb').addEventListener('change', () => readSourceFile($('sourceFile
 $('wifiReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ const address = AndroidTransfer.startWifiReceive(); $('sourceImportStatus').textContent='WiFi receive ready at ' + address + ' — send text there from the same WiFi.'; pollTransferSource('WiFi'); } else $('sourceImportStatus').textContent='WiFi receive works inside the APK.'; });
 $('bluetoothPairSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.openBluetoothPairing(); } else $('sourceImportStatus').textContent='Bluetooth pairing works inside the APK.'; });
 $('bluetoothReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.startBluetoothReceive(); pollTransferSource('Bluetooth'); } else $('sourceImportStatus').textContent='Bluetooth receive works inside the APK.'; });
+
+let storageScanData = null;
+function renderStorageScan(){
+  if(!storageScanData){ $('storageScanResults').innerHTML=''; return; }
+  const files = storageScanData.files || [];
+  $('storageScanStatus').textContent = 'Scan ready: ' + storageScanData.total + ' materials · ' + storageScanData.ledger + ' ledger · ' + storageScanData.library + ' library · ' + storageScanData.duplicates + ' duplicates.';
+  $('storageScanResults').innerHTML = files.slice(0,60).map(f => '<div class="block"><strong>' + escapeHtml(f.name) + '</strong><br><span class="small">' + escapeHtml(f.category) + (f.duplicate ? ' · duplicate' : '') + ' · ' + Math.round((f.size || 0)/1024) + ' KB</span></div>').join('') || '<p class="small">No ledger or library materials found in that folder.</p>';
+}
+function pollStorageScan(){
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    const status = window.AndroidStorage ? AndroidStorage.getStorageScanStatus() : 'unavailable';
+    $('storageScanStatus').textContent = 'Storage scan: ' + status;
+    if(status === 'ready'){ clearInterval(timer); try{ storageScanData = JSON.parse(AndroidStorage.getStorageScanResult()); }catch(e){ storageScanData = null; } renderStorageScan(); }
+    if(tries > 60 || status.startsWith('error') || status === 'permission-needed') clearInterval(timer);
+  }, 1000);
+}
+$('requestStoragePermission').addEventListener('click', () => { if(window.AndroidStorage){ AndroidStorage.requestStoragePermission(); $('storageScanStatus').textContent='Choose the storage folder Bryar may scan. Nothing is scanned until you grant it.'; } else $('storageScanStatus').textContent='Storage permission works inside the APK.'; });
+$('scanStorageMaterials').addEventListener('click', () => { if(window.AndroidStorage){ const result = AndroidStorage.startStorageScan(); $('storageScanStatus').textContent = result === 'permission-needed' ? 'Grant a storage folder first.' : 'Scanning in the background...'; if(result !== 'permission-needed') pollStorageScan(); } else $('storageScanStatus').textContent='Storage scan works inside the APK.'; });
+$('deleteDuplicateMaterials').addEventListener('click', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then review duplicates.'; return; } const dups = (storageScanData.files || []).filter(f => f.duplicate); if(!dups.length){ $('storageScanStatus').textContent='No duplicates to delete.'; return; } if(!confirm('Delete ' + dups.length + ' duplicate copies? The first copy of each file stays.')) return; let done = 0; dups.forEach(f => { if(AndroidStorage.deleteDocument(f.documentId) === 'deleted') done++; }); $('storageScanStatus').textContent='Deleted ' + done + ' duplicate copies. Scan again to refresh.'; storageScanData = null; renderStorageScan(); });
+$('organizeStorageMaterials').addEventListener('click', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then organize.'; return; } const files = (storageScanData.files || []).filter(f => !f.duplicate); if(!files.length){ $('storageScanStatus').textContent='No materials to organize.'; return; } if(!confirm('Move ' + files.length + ' materials into Seraphiym Ledger and Seraphiym Library folders inside the granted storage folder?')) return; let done = 0; files.forEach(f => { if(AndroidStorage.organizeDocument(f.documentId, f.parentId, f.category) === 'organized') done++; }); $('storageScanStatus').textContent='Organized ' + done + ' materials. Scan again to refresh.'; storageScanData = null; renderStorageScan(); });
+
 $('screenshareSource').addEventListener('click', () => { if(window.AndroidScreenshare){ AndroidScreenshare.startScreenshare(); $('sourceImportStatus').textContent='Screenshare requested. Allow screen capture, then Bryar will save the frame to Library.'; pollScreenshare(); } else $('sourceImportStatus').textContent='Screenshare works inside the APK.'; });
 
 

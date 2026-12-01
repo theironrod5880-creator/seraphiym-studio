@@ -61,6 +61,12 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Enumeration;
 import java.util.UUID;
+import android.database.Cursor;
+import android.provider.DocumentsContract;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.io.OutputStream;
 
 public class MainActivity extends Activity {
@@ -75,6 +81,9 @@ public class MainActivity extends Activity {
     private ImageReader imageReader;
     private volatile String screenCaptureBase64 = "";
     private volatile String screenCaptureStatus = "idle";
+    private Uri storageTreeUri;
+    private volatile String storageScanStatus = "idle";
+    private volatile String storageScanResult = "{}";
 
     public class Saver {
         @JavascriptInterface
@@ -325,6 +334,17 @@ public class MainActivity extends Activity {
             fileCallback = null;
             return;
         }
+        if (requestCode == 45) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                storageTreeUri = data.getData();
+                int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                try { getContentResolver().takePersistableUriPermission(storageTreeUri, flags); } catch (Exception ignored) {}
+                storageScanStatus = "permission-granted";
+            } else {
+                storageScanStatus = "permission-denied";
+            }
+            return;
+        }
         if (requestCode == 44) {
             if (resultCode != RESULT_OK || data == null) {
                 screenCaptureStatus = "denied";
@@ -373,6 +393,165 @@ public class MainActivity extends Activity {
             }
         }
     }
+
+    public class StorageBridge {
+        @JavascriptInterface
+        public String requestStoragePermission() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+                startActivityForResult(intent, 45);
+            });
+            storageScanStatus = "permission-requested";
+            return "permission-requested";
+        }
+
+        @JavascriptInterface
+        public String getStoragePermission() {
+            return storageTreeUri == null ? "none" : storageTreeUri.toString();
+        }
+
+        @JavascriptInterface
+        public String startStorageScan() {
+            if (storageTreeUri == null) {
+                storageScanStatus = "permission-needed";
+                return "permission-needed";
+            }
+            storageScanStatus = "scanning";
+            new Thread(() -> {
+                try {
+                    List<String[]> files = new ArrayList<>();
+                    String rootId = DocumentsContract.getTreeDocumentId(storageTreeUri);
+                    scanTree(rootId, rootId, 0, files);
+                    Map<String, Integer> seen = new HashMap<>();
+                    int ledger = 0;
+                    int library = 0;
+                    int duplicates = 0;
+                    StringBuilder out = new StringBuilder();
+                    out.append("{\"permission\":true,\"total\":").append(files.size()).append(",\"files\":[");
+                    for (int i = 0; i < files.size(); i++) {
+                        String[] f = files.get(i);
+                        String category = categoryFor(f[1]);
+                        if ("ledger".equals(category)) ledger++;
+                        if ("library".equals(category)) library++;
+                        String key = normalizeName(f[1]) + ":" + f[3];
+                        int count = seen.containsKey(key) ? seen.get(key) + 1 : 1;
+                        seen.put(key, count);
+                        boolean duplicate = count > 1;
+                        if (duplicate) duplicates++;
+                        if (i > 0) out.append(",");
+                        out.append("{\"documentId\":\"").append(json(f[0])).append("\",\"parentId\":\"").append(json(f[4])).append("\",\"name\":\"").append(json(f[1])).append("\",\"mime\":\"").append(json(f[2])).append("\",\"size\":").append(f[3]).append(",\"category\":\"").append(category).append("\",\"duplicate\":").append(duplicate).append("}");
+                    }
+                    out.append("],\"ledger\":").append(ledger).append(",\"library\":").append(library).append(",\"duplicates\":").append(duplicates).append("}");
+                    storageScanResult = out.toString();
+                    storageScanStatus = "ready";
+                } catch (Exception e) {
+                    storageScanStatus = "error: " + safe(e.getMessage());
+                    storageScanResult = "{}";
+                }
+            }).start();
+            return "scanning";
+        }
+
+        @JavascriptInterface
+        public String getStorageScanStatus() { return storageScanStatus; }
+
+        @JavascriptInterface
+        public String getStorageScanResult() { return storageScanResult; }
+
+        @JavascriptInterface
+        public String deleteDocument(String documentId) {
+            if (storageTreeUri == null) return "permission-needed";
+            try {
+                Uri docUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, documentId);
+                boolean ok = DocumentsContract.deleteDocument(getContentResolver(), docUri);
+                return ok ? "deleted" : "failed";
+            } catch (Exception e) {
+                return "error: " + safe(e.getMessage());
+            }
+        }
+
+        @JavascriptInterface
+        public String organizeDocument(String documentId, String parentId, String category) {
+            if (storageTreeUri == null) return "permission-needed";
+            try {
+                String folderName = "ledger".equals(category) ? "Seraphiym Ledger" : "Seraphiym Library";
+                String rootId = DocumentsContract.getTreeDocumentId(storageTreeUri);
+                String folderId = findOrCreateFolder(rootId, folderName);
+                Uri docUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, documentId);
+                Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, parentId);
+                Uri targetUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, folderId);
+                Uri moved = DocumentsContract.moveDocument(getContentResolver(), docUri, parentUri, targetUri);
+                return moved == null ? "failed" : "organized";
+            } catch (Exception e) {
+                return "error: " + safe(e.getMessage());
+            }
+        }
+
+        private void scanTree(String documentId, String parentId, int depth, List<String[]> files) {
+            if (depth > 6 || files.size() >= 500) return;
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(storageTreeUri, documentId);
+            String[] projection = new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE};
+            Cursor cursor = null;
+            try {
+                cursor = getContentResolver().query(childrenUri, projection, null, null, null);
+                if (cursor == null) return;
+                while (cursor.moveToNext()) {
+                    String id = cursor.getString(0);
+                    String name = cursor.getString(1);
+                    String mime = cursor.getString(2);
+                    long size = cursor.isNull(3) ? 0 : cursor.getLong(3);
+                    if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+                        scanTree(id, id, depth + 1, files);
+                    } else if (isMaterial(name, mime)) {
+                        files.add(new String[]{id, name == null ? "" : name, mime == null ? "" : mime, String.valueOf(size), documentId});
+                    }
+                    if (files.size() >= 500) break;
+                }
+            } finally {
+                if (cursor != null) cursor.close();
+            }
+        }
+
+        private String findOrCreateFolder(String rootId, String folderName) throws Exception {
+            Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(storageTreeUri, rootId);
+            String[] projection = new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE};
+            Cursor cursor = null;
+            try {
+                cursor = getContentResolver().query(childrenUri, projection, null, null, null);
+                if (cursor != null) {
+                    while (cursor.moveToNext()) {
+                        if (folderName.equals(cursor.getString(1)) && DocumentsContract.Document.MIME_TYPE_DIR.equals(cursor.getString(2))) return cursor.getString(0);
+                    }
+                }
+            } finally {
+                if (cursor != null) cursor.close();
+            }
+            Uri rootUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, rootId);
+            Uri created = DocumentsContract.createDocument(getContentResolver(), rootUri, DocumentsContract.Document.MIME_TYPE_DIR, folderName);
+            return DocumentsContract.getDocumentId(created);
+        }
+
+        private boolean isMaterial(String name, String mime) {
+            String n = name == null ? "" : name.toLowerCase();
+            String m = mime == null ? "" : mime.toLowerCase();
+            return n.endsWith(".txt") || n.endsWith(".md") || n.endsWith(".html") || n.endsWith(".htm") || n.endsWith(".json") || n.endsWith(".epub") || n.endsWith(".pdf") || n.endsWith(".csv") || m.startsWith("text/") || m.contains("json") || m.contains("epub") || m.contains("pdf");
+        }
+
+        private String categoryFor(String name) {
+            String n = name == null ? "" : name.toLowerCase();
+            if (n.contains("ledger") || n.contains("vault") || n.contains("block") || n.contains("seraphiym") || n.contains("bryar") || n.contains("briar")) return "ledger";
+            return "library";
+        }
+
+        private String normalizeName(String name) {
+            String n = name == null ? "" : name.toLowerCase().trim();
+            n = n.replaceAll("\\s*\\(\\d+\\)(?=\\.[^.]+$)", "");
+            n = n.replaceAll("\\s+copy(?=\\.[^.]+$)", "");
+            return n;
+        }
+    }
+
     public class Permissions {
         @JavascriptInterface
         public String requestMic() {
@@ -477,6 +656,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new WallpaperBridge(), "AndroidWallpaper");
         webView.addJavascriptInterface(new TransferBridge(), "AndroidTransfer");
         webView.addJavascriptInterface(new ScreenshareBridge(), "AndroidScreenshare");
+        webView.addJavascriptInterface(new StorageBridge(), "AndroidStorage");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
