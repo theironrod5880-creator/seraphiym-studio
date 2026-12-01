@@ -111,6 +111,24 @@
   .shortcut-row{display:flex;gap:14px;overflow-x:auto;padding:10px 2px 14px;scrollbar-width:none}.shortcut-row::-webkit-scrollbar{display:none}
   .shortcut{min-width:86px;border:0;background:transparent;color:var(--text);display:flex;flex-direction:column;gap:7px;align-items:center;font-size:13px}
   .shortcut span:first-child{width:62px;height:62px;border-radius:999px;background:#2b3048;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900}
+
+  #bryarBar{position:fixed;left:10px;right:10px;bottom:88px;z-index:45;margin:0;background:rgba(21,19,38,.97);border:1px solid var(--line);border-radius:28px;padding:8px;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+  #bryarBar .bryar-search{display:flex;gap:7px;align-items:center;background:#242039;border:1px solid var(--line);border-radius:999px;padding:6px}
+  #bryarInput{flex:1 1 auto;width:auto;border:0;background:transparent;padding:9px 6px;font-size:16px}
+  .bryar-icon{width:40px;height:40px;border-radius:999px;padding:0;font-size:20px;flex:0 0 40px}
+  #bryarAsk{border-radius:999px;padding:10px 14px}
+  #bryarPanel{display:none;margin-top:8px;background:#0d0b1d;border:1px solid var(--line);border-radius:20px;padding:10px;max-height:34vh;overflow:auto}
+  #bryarBar.open #bryarPanel{display:block}
+  body.bryar-split #bryarPanel{max-height:38vh}
+  body.bryar-split main{padding-bottom:48vh}
+  #bryarReply{margin-top:8px;background:transparent;border:0;padding:4px;min-height:0;white-space:pre-wrap}
+  #bryarQuick{display:none;margin-top:8px}
+  #bryarBar.quick-open #bryarQuick{display:flex}
+  #bryarMini{display:none;position:fixed;right:14px;bottom:92px;z-index:46;width:54px;height:54px;border-radius:999px;background:var(--accent);color:#17112f;font-weight:900;font-size:22px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+  body.bryar-hidden #bryarBar{display:none}
+  body.bryar-hidden #bryarMini{display:block}
+  .bryar-highlight{outline:3px solid var(--accent2)!important;outline-offset:3px;box-shadow:0 0 0 5px rgba(125,215,255,.18)!important}
+  main{padding-bottom:190px}
 </style>
 </head>
 <body>
@@ -123,14 +141,20 @@
 </header>
 
 <section id="bryarBar" aria-label="Bryar">
-  <div class="row">
-    <input id="bryarInput" placeholder="Ask Bryar, or say: guide me, process this, make a beat, open song">
-    <button class="primary" id="bryarAsk">Ask Bryar</button>
+  <div class="bryar-search">
+    <button class="bryar-icon" id="bryarPlus" aria-label="Bryar actions">＋</button>
+    <input id="bryarInput" placeholder="Ask Bryar">
+    <button class="bryar-icon" id="bryarSplit" aria-label="Split screen">▦</button>
+    <button class="bryar-icon" id="bryarHide" aria-label="Hide Bryar">×</button>
+    <button class="primary" id="bryarAsk">Ask</button>
   </div>
-  <div id="bryarContext" class="small">Bryar AI host · Home</div>
-  <div class="row" id="bryarQuick" style="margin-top:8px"></div>
-  <div id="bryarReply">Bryar is here on every page as host, guide, processor, and assistant. The offline core works now. Connect your server in Plans when you are ready for public AI answers.</div>
+  <div id="bryarPanel">
+    <div class="row" style="justify-content:space-between"><span id="bryarContext" class="small">Home</span><button id="bryarClose">Close</button></div>
+    <div class="row" id="bryarQuick"></div>
+    <div id="bryarReply"></div>
+  </div>
 </section>
+<button id="bryarMini" aria-label="Open Bryar">B</button>
 
 <nav aria-label="Studio tabs">
   <button data-tab="home" class="active">Home</button>
@@ -988,7 +1012,7 @@ function renderAds(){
 }
 setInterval(() => { adIndex++; renderAds(); }, 12000);
 function conscienceView(){ return '\n\nBiblical conscience view: love, wisdom, justice, and power check — result framed in harmony with biblical principles.'; }
-function setReply(text){ const value = String(text || ''); $('bryarReply').textContent = value.includes('Biblical conscience view:') || value.includes('asking the server') ? value : value + conscienceView(); }
+function setReply(text){ const value = String(text || ''); $('bryarReply').textContent = value.includes('Biblical conscience view:') || value.includes('asking the server') ? value : value + conscienceView(); if(value.trim()) showBryarPanel(); }
 let currentTab = 'home';
 const aiGuides = {
   home:'Bryar host guide: choose the work — beat, song, video, picture, vault, study, search, or plans. I will stay with you in that part and process the next step.',
@@ -1272,6 +1296,7 @@ async function askBryar(){
   if(t.includes('make a beat') || t.includes('auto beat')){ openTab('studio'); autoBeat(); setReply('Auto beat made in Beat Studio. Press Play.'); $('bryarInput').value=''; return; }
   if(t.includes('dj mix')){ openTab('studio'); $('djBeat').click(); $('bryarInput').value=''; return; }
 
+  const route = bryarRoute(q);
   const plan = getPlan();
   const usage = getUsage();
   const server = getServer();
@@ -1283,15 +1308,51 @@ async function askBryar(){
       const data = await res.json().catch(() => ({}));
       if(!res.ok) throw new Error(data.error || 'Server answer failed');
       usage.count += 1; setUsage(usage);
-      setReply(data.answer || 'The server answered with no text.');
+      setReply((data.answer || 'The server answered with no text.') + (route ? '\n\nOpened ' + tabLabel(route.tab) + '. Steps: ' + route.steps : ''));
     }catch(e){
-      setReply('Server not reached. Offline core: ' + offlineAnswer(q));
+      setReply('Server not reached. Offline core: ' + offlineAnswer(q) + (route ? '\n\nOpened ' + tabLabel(route.tab) + '. Steps: ' + route.steps : ''));
     }
   }else{
-    setReply(offlineAnswer(q));
+    setReply(offlineAnswer(q) + (route ? '\n\nOpened ' + tabLabel(route.tab) + '. Steps: ' + route.steps : ''));
   }
   $('bryarInput').value = '';
 }
+
+function showBryarPanel(){ document.body.classList.remove('bryar-hidden'); $('bryarBar').classList.add('open'); }
+function hideBryarPanel(){ $('bryarBar').classList.remove('open'); }
+function clearBryarHighlights(){ document.querySelectorAll('.bryar-highlight').forEach(el => el.classList.remove('bryar-highlight')); }
+function highlightBryarSteps(ids){
+  clearBryarHighlights();
+  let first = null;
+  ids.forEach(id => { const el = $(id); if(el){ el.classList.add('bryar-highlight'); if(!first) first = el; } });
+  if(first) setTimeout(() => first.scrollIntoView({behavior:'smooth', block:'center'}), 80);
+}
+function bryarRoute(q){
+  const t = q.toLowerCase();
+  const routes = [
+    {keys:['fix my song','song','music','lyrics','remix','stem','vocals'], tab:'song', ids:['songTitle','songStyle','songLyrics','improveSong','remixSong'], steps:'1. Check the title and style. 2. Load or edit the song. 3. Tap Improve song. 4. Play the remix. 5. Export when it sits right.'},
+    {keys:['beat','drums','kick','snare','banjo','tempo'], tab:'studio', ids:['beatMix','tempo','autoBeat','playBeat'], steps:'1. Pick a mix. 2. Set tempo. 3. Tap Auto beat. 4. Press Play.'},
+    {keys:['video','clip','movie'], tab:'video', ids:['videoFile','videoTitle','videoStatus'], steps:'1. Load the video. 2. Set the title. 3. Check the frame. 4. Export the frame or prepare the video.'},
+    {keys:['visual','animation','lip sync'], tab:'visuals', ids:['visualPrompt','visualTitle','createVisual'], steps:'1. Choose Image or Video. 2. Describe the visual. 3. Set frames and aspect. 4. Create.'},
+    {keys:['picture','photo','image','wallpaper picture'], tab:'picture', ids:['picFile','brightness','contrast','savePicture'], steps:'1. Load the picture. 2. Adjust brightness and contrast. 3. Save the finished picture.'},
+    {keys:['storage','duplicate','cleanup','clean up','organize','ledger materials','library materials'], tab:'library', ids:['requestStoragePermission','scanStorageMaterials','deleteDuplicateMaterials','organizeStorageMaterials'], steps:'1. Request storage permission. 2. Scan ledger / library. 3. Review duplicates. 4. Delete or organize only after approval.'},
+    {keys:['source','library','study','bible','ezekiel','revelation','scripture'], tab:'library', ids:['personalSourceSearch','personalSourceTitle','buildPersonalLibrary'], steps:'1. Search your personal sources. 2. Open the source. 3. Build from ledger if you want Bryar to personalize it.'},
+    {keys:['ebook','book','document','epub'], tab:'ebooks', ids:['ebookFile','docTitle','docText'], steps:'1. Import the book. 2. Read it. 3. Edit in split screen if needed. 4. Export.'},
+    {keys:['search','web','browser','internet','google'], tab:'browser', ids:['browserSearch','browserAiMode','browserGo'], steps:'1. Type the search. 2. Use AI Mode for Bryar framing. 3. Open the result.'},
+    {keys:['vault','file a block','note','ledger'], tab:'vaults', ids:['vaultText','vaultName','saveBlock'], steps:'1. Write the block. 2. Choose the vault. 3. File the block.'},
+    {keys:['ringtone','wallpaper','admin','settings'], tab:'settings', ids:['ringtoneName','makeRingtone','requestAdminMode'], steps:'1. Open Settings. 2. Choose ringtone, wallpaper, or admin mode. 3. Save the change.'},
+    {keys:['plan','price','cost','subscribe','upgrade'], tab:'plans', ids:['planSelect','serverUrl','usageText'], steps:'1. Check the plan. 2. Set the server if needed. 3. Choose the plan display.'}
+  ];
+  const route = routes.find(r => r.keys.some(k => t.includes(k)));
+  if(route){ openTab(route.tab); highlightBryarSteps(route.ids); return route; }
+  return null;
+}
+$('bryarPlus').addEventListener('click', () => { showBryarPanel(); $('bryarBar').classList.toggle('quick-open'); });
+$('bryarClose').addEventListener('click', hideBryarPanel);
+$('bryarHide').addEventListener('click', () => { hideBryarPanel(); document.body.classList.add('bryar-hidden'); });
+$('bryarMini').addEventListener('click', () => { document.body.classList.remove('bryar-hidden'); $('bryarInput').focus(); });
+$('bryarSplit').addEventListener('click', () => { document.body.classList.toggle('bryar-split'); showBryarPanel(); $('bryarSplit').textContent = document.body.classList.contains('bryar-split') ? '▣' : '▦'; });
+
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
 
