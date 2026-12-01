@@ -3,6 +3,9 @@ package app.seraphiym.studio;
 import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.app.WallpaperManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -109,6 +112,21 @@ public class MainActivity extends Activity {
             }
         }
     }
+
+    public class WallpaperBridge {
+        @JavascriptInterface
+        public void setWallpaper(String b64) {
+            try {
+                byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
+                if (bitmap == null) throw new IllegalStateException("Picture could not be read");
+                WallpaperManager.getInstance(MainActivity.this).setBitmap(bitmap);
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Phone wallpaper set", Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Wallpaper failed: " + safe(e.getMessage()), Toast.LENGTH_LONG).show());
+            }
+        }
+    }
     public class Permissions {
         @JavascriptInterface
         public String requestMic() {
@@ -210,6 +228,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new SystemBridge(), "AndroidSystem");
         webView.addJavascriptInterface(new Permissions(), "AndroidPermissions");
         webView.addJavascriptInterface(new RingtoneBridge(), "AndroidRingtone");
+        webView.addJavascriptInterface(new WallpaperBridge(), "AndroidWallpaper");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient() {
             @Override

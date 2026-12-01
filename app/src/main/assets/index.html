@@ -81,6 +81,24 @@
   .home-feed{border-radius:26px;overflow:hidden;border:1px solid var(--line);background:#0d0b1d;margin:0 0 12px}
   .home-feed canvas{border:0;border-radius:0;min-height:300px}
   .home-feed-body{padding:14px}
+
+  nav button[data-tab="explore"]::before{content:'⌕'}
+  nav button[data-tab="profile"]::before{content:'◉'}
+  .search-pill{display:flex;gap:10px;align-items:center;background:#1d1a33;border:1px solid var(--line);border-radius:16px;padding:12px;margin:0 0 12px}
+  .search-pill input{border:0;background:transparent;padding:0}
+  .quick-row,.genre-row,.chip-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}.quick-row::-webkit-scrollbar,.genre-row::-webkit-scrollbar,.chip-row::-webkit-scrollbar{display:none}
+  .quick-card{min-width:220px;text-align:left;border-radius:16px;padding:14px;background:#1d1a33}
+  .genre-card{min-width:190px;height:190px;border-radius:20px;text-align:left;color:#fff;font-size:24px;font-weight:800;padding:16px;border:1px solid var(--line)}
+  .genre-hip{background:linear-gradient(140deg,#be185d,#7c3aed)} .genre-jazz{background:linear-gradient(140deg,#f97316,#dc2626,#facc15)} .genre-dnb{background:linear-gradient(140deg,#16a34a,#2563eb)} .genre-gothic{background:linear-gradient(140deg,#3b0764,#7c2d12)} .genre-testimony{background:linear-gradient(140deg,#082f49,#065f46)}
+  .song-row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+  .song-cover{width:64px;height:64px;border-radius:12px;background:linear-gradient(140deg,#581c87,#0e7490);display:flex;align-items:flex-end;justify-content:center;color:#fff;font-size:12px;font-weight:800;padding:5px;flex:0 0 64px}
+  .song-row-main{flex:1;min-width:0}.song-row-main strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.song-row-main span{color:var(--muted);font-size:13px}
+  .filter-chip{border-radius:999px;white-space:nowrap}.filter-chip.active{background:#fff;color:#111;font-weight:800}
+  .recent-card{min-width:190px;height:190px;border-radius:20px;text-align:left;color:#fff;font-size:20px;font-weight:800;padding:16px;border:1px solid var(--line);background:#1d1a33}
+  .recent-liked{background:linear-gradient(140deg,#22c55e,#2563eb)}
+  .profile-cover{border-radius:26px;padding:18px;background:linear-gradient(140deg,#111827,#7c2d12 55%,#082f49);border:1px solid var(--line);margin:0 0 12px}
+  .profile-avatar{width:92px;height:92px;border-radius:999px;background:linear-gradient(140deg,#f59e0b,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:#fff;border:3px solid rgba(255,255,255,.35)}
+  .creator-card{min-width:190px;border-radius:20px;background:#1d1a33;border:1px solid var(--line);padding:14px}
 </style>
 </head>
 <body>
@@ -459,6 +477,13 @@
   </section>
 
   <section class="tab" id="tab-library">
+    <div class="daily-head"><h2>Library</h2><div class="row"><button data-open="explore">⌕</button><button data-open="plans">🔔</button></div></div>
+    <div class="chip-row" id="libraryChips"><button class="filter-chip active" data-library-filter="all">All</button><button class="filter-chip" data-library-filter="playlists">Playlists</button><button class="filter-chip" data-library-filter="albums">Albums</button><button class="filter-chip" data-library-filter="visuals">Visuals</button><button class="filter-chip" data-library-filter="calendar">Calendar</button></div>
+    <h3>Recents</h3>
+    <div class="quick-row"><button class="recent-card" id="libraryCreateNew">＋<br>Create New<br><small>Playlist or Album</small></button><button class="recent-card recent-liked" data-library-filter="liked">Liked Songs</button><button class="recent-card" data-library-filter="all">All Songs</button></div>
+    <div class="daily-head"><h2>My Songs</h2><button data-open="song">All</button></div>
+    <div id="libraryMySongs"></div>
+
     <div class="card ai-panel"><h3>Bryar AI Study Guide</h3><p class="small">Bryar can guide study from the cards and process a question through the four-tier check.</p><div class="row"><button data-ai-action="guide" data-ai-context="library">Guide me</button><button data-ai-action="process" data-ai-context="library">Process this</button><button data-ai-action="improve" data-ai-context="library">Improve</button><button data-ai-action="next" data-ai-context="library">Next step</button></div><p class="small ai-context-note" id="aiNote-library">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Study Library</h2>
@@ -601,6 +626,8 @@
         <button data-wallpaper="gold">Gold</button>
         <button id="resetWallpaper">Reset wallpaper</button>
       </div>
+      <div class="row"><button id="chooseWallpaperPhoto">Choose from Photos</button><button id="takeWallpaperPhoto">Take photo</button><button id="usePictureWallpaper">Use Picture editor image</button><button class="primary" id="setPhoneWallpaper">Set phone wallpaper</button></div>
+      <input id="wallpaperCameraFile" type="file" accept="image/*" capture="environment" style="display:none">
       <label for="wallpaperFile">Upload wallpaper picture</label>
       <input id="wallpaperFile" type="file" accept="image/*">
       <p id="wallpaperStatus" class="small"></p>
@@ -804,6 +831,35 @@
       <p id="visualStatus" class="small">Add frames, audio, a character, and a prompt, then Create.</p>
     </div>
   </section>
+  <section class="tab" id="tab-explore">
+    <div class="card ai-panel"><h3>Bryar AI Explore Guide</h3><p class="small">Bryar can guide discovery, process a genre choice, improve a search, and name the next song step.</p><div class="row"><button data-ai-action="guide" data-ai-context="explore">Guide me</button><button data-ai-action="process" data-ai-context="explore">Process this</button><button data-ai-action="improve" data-ai-context="explore">Improve</button><button data-ai-action="next" data-ai-context="explore">Next step</button></div><p class="small ai-context-note" id="aiNote-explore">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="search-pill"><span>⌕</span><input id="exploreSearch" placeholder="Search"></div>
+    <div class="quick-row"><button class="quick-card" data-explore-filter="liked">Liked Songs</button><button class="quick-card" data-explore-filter="best">Best of Seraphiym</button><button class="quick-card" data-explore-filter="published">Published</button></div>
+    <div class="daily-head"><h2>Best Of</h2><button data-open="library">More ›</button></div>
+    <div class="genre-row">
+      <button class="genre-card genre-gothic" data-genre="Southern Gothic">Southern Gothic</button>
+      <button class="genre-card genre-hip" data-genre="Hip Hop">Hip Hop</button>
+      <button class="genre-card genre-jazz" data-genre="Jazz">Jazz</button>
+      <button class="genre-card genre-dnb" data-genre="DnB">DnB</button>
+      <button class="genre-card genre-testimony" data-genre="Testimony">Testimony</button>
+    </div>
+    <div class="daily-head"><h2>For You</h2><button data-open="song">More ›</button></div>
+    <div id="exploreForYou"></div>
+    <div class="daily-head" style="margin-top:14px"><h2>New Songs</h2><button data-open="library">More ›</button></div>
+    <div id="exploreNewSongs"></div>
+  </section>
+  <section class="tab" id="tab-profile">
+    <div class="card ai-panel"><h3>Bryar AI Profile Guide</h3><p class="small">Bryar can guide the profile, process recent songs, improve the public page, and name the next release step.</p><div class="row"><button data-ai-action="guide" data-ai-context="profile">Guide me</button><button data-ai-action="process" data-ai-context="profile">Process this</button><button data-ai-action="improve" data-ai-context="profile">Improve</button><button data-ai-action="next" data-ai-context="profile">Next step</button></div><p class="small ai-context-note" id="aiNote-profile">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="profile-cover"><div class="row"><div class="profile-avatar" id="profileAvatar">P</div><div style="flex:1"><h2 id="profileName">Praise Jah Productions</h2><p id="profileHandle">@borninthemud</p><p class="small" id="profileStats">0 songs · 0 liked · 0 published</p></div><button class="primary" data-open="song">▶</button></div></div>
+    <div class="daily-head"><h2>Creators to Follow</h2><button id="hideCreators">Hide</button></div>
+    <div class="quick-row" id="creatorRow">
+      <div class="creator-card"><h3>Southern Gothic</h3><p class="small">dusty, banjo, testimony</p><button data-follow="Southern Gothic">Follow</button></div>
+      <div class="creator-card"><h3>Timeline Songs</h3><p class="small">wheels, years, study</p><button data-follow="Timeline Songs">Follow</button></div>
+      <div class="creator-card"><h3>Testimony</h3><p class="small">mercy, mud, mercy</p><button data-follow="Testimony">Follow</button></div>
+    </div>
+    <div class="daily-head"><h2>Recent Songs</h2><button data-open="library">More ›</button></div>
+    <div id="profileRecentSongs"></div>
+  </section>
 </main>
 
 <script>
@@ -863,7 +919,7 @@ const aiGuides = {
   ebooks:'Ebook guide: import EPUB, TXT, MD, or HTML, read in the reader, edit the document text, format the preview, then export EPUB, HTML, or TXT.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -1117,7 +1173,7 @@ async function askBryar(){
   const q = $('bryarInput').value.trim();
   if(!q) return;
   const t = q.toLowerCase();
-  const tabs = ['home','studio','song','video','visuals','picture','vaults','library','ebooks','browser','plans','settings'];
+  const tabs = ['home','explore','studio','song','video','visuals','picture','vaults','library','ebooks','browser','plans','profile','settings'];
   for(const name of tabs){
     if(t === name || t.includes('open ' + name) || t.includes('go to ' + name)){ openTab(name); setReply('Opened ' + name + '.'); $('bryarInput').value=''; return; }
   }
@@ -2141,6 +2197,66 @@ document.querySelectorAll('[data-daily]').forEach(btn => btn.addEventListener('c
   drawHomeFeed();
 }));
 renderDailyStreak(); updateDailyTimer(); setInterval(updateDailyTimer, 1000); drawHomeFeed();
+
+
+let exploreFilter = 'all', libraryFilter = 'all';
+function songRows(songs){
+  if(!songs.length) return '<p class="small">No songs yet. Make one in Song Studio.</p>';
+  return songs.map(s => '<div class="song-row"><div class="song-cover">' + escapeHtml(s.duration || '♪') + '</div><div class="song-row-main"><strong>' + escapeHtml(s.title || 'Untitled') + '</strong><span>' + escapeHtml((s.style || 'Seraphiym song').slice(0,72)) + '</span></div><button data-load-song="' + s.id + '">⋮</button></div>').join('');
+}
+function bindSongRows(){
+  document.querySelectorAll('[data-load-song]').forEach(btn => btn.addEventListener('click', () => { const s = loadMySongs().find(x => x.id === btn.dataset.loadSong); if(!s) return; $('songTitle').value = s.title || ''; $('songStyle').value = s.style || $('songStyle').value; $('songLyrics').value = s.lyrics || ''; $('songCount').textContent = $('songLyrics').value.length; openTab('song'); }));
+}
+function filteredSongs(filter, query){
+  let songs = loadMySongs();
+  if(filter === 'liked') songs = songs.filter(s => s.liked);
+  if(filter === 'published') songs = songs.filter(s => s.published);
+  if(filter === 'best') songs = songs.filter(s => s.liked || s.published || s.pinned);
+  if(query) songs = songs.filter(s => ((s.title || '') + ' ' + (s.style || '') + ' ' + (s.lyrics || '')).toLowerCase().includes(query.toLowerCase()));
+  return songs;
+}
+function renderExplore(){
+  const q = $('exploreSearch') ? $('exploreSearch').value : '';
+  const songs = filteredSongs(exploreFilter, q);
+  $('exploreForYou').innerHTML = songRows(songs.slice(0,5));
+  $('exploreNewSongs').innerHTML = songRows(loadMySongs().slice(0,5));
+  bindSongRows();
+}
+function renderLibraryTemplate(){
+  let songs = loadMySongs();
+  if(libraryFilter === 'liked') songs = songs.filter(s => s.liked);
+  if(libraryFilter === 'playlists') songs = songs.filter(s => s.playlists && s.playlists.length);
+  if(libraryFilter === 'albums') songs = songs.filter(s => s.published);
+  if(libraryFilter === 'visuals'){ $('libraryMySongs').innerHTML = '<p class="small">Visuals live in the Visuals tab. Create one, then export it to Downloads.</p>'; return; }
+  if(libraryFilter === 'calendar'){ $('libraryMySongs').innerHTML = '<p class="small">Calendar view: daily songs are tracked by the Home streak.</p>'; return; }
+  $('libraryMySongs').innerHTML = songRows(songs);
+  bindSongRows();
+}
+function renderProfile(){
+  const account = loadAccountSettings(); const songs = loadMySongs();
+  const name = account.displayName || 'Praise Jah Productions';
+  $('profileName').textContent = name; $('profileAvatar').textContent = name.slice(0,1).toUpperCase();
+  $('profileStats').textContent = songs.length + ' songs · ' + songs.filter(s => s.liked).length + ' liked · ' + songs.filter(s => s.published).length + ' published';
+  $('profileRecentSongs').innerHTML = songRows(songs.slice(0,5)); bindSongRows();
+}
+if($('exploreSearch')) $('exploreSearch').addEventListener('input', renderExplore);
+document.querySelectorAll('[data-explore-filter]').forEach(btn => btn.addEventListener('click', () => { exploreFilter = btn.dataset.exploreFilter; renderExplore(); }));
+document.querySelectorAll('[data-genre]').forEach(btn => btn.addEventListener('click', () => { $('exploreSearch').value = btn.dataset.genre; renderExplore(); }));
+document.querySelectorAll('[data-library-filter]').forEach(btn => btn.addEventListener('click', () => { libraryFilter = btn.dataset.libraryFilter; document.querySelectorAll('[data-library-filter]').forEach(b => b.classList.toggle('active', b === btn)); renderLibraryTemplate(); }));
+if($('libraryCreateNew')) $('libraryCreateNew').addEventListener('click', () => openTab('song'));
+if($('hideCreators')) $('hideCreators').addEventListener('click', () => { $('creatorRow').style.display = 'none'; });
+document.querySelectorAll('[data-follow]').forEach(btn => btn.addEventListener('click', () => { btn.textContent = btn.textContent === 'Follow' ? 'Following' : 'Follow'; }));
+function wallpaperDataUrl(){
+  let w = null; try{ w = JSON.parse(localStorage.getItem('seraphiym_wallpaper') || 'null'); }catch(e){}
+  if(w && w.type === 'image') return w.value;
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const ctx = c.getContext('2d'); const g = ctx.createLinearGradient(0,0,1080,1920); g.addColorStop(0,'#090716'); g.addColorStop(.55,'#2a1b5e'); g.addColorStop(1,'#7c2d12'); ctx.fillStyle = g; ctx.fillRect(0,0,1080,1920); ctx.fillStyle = '#fff'; ctx.font = 'bold 72px system-ui'; ctx.textAlign = 'center'; ctx.fillText('SERAPHIYM', 540, 960); return c.toDataURL('image/jpeg', .9);
+}
+if($('chooseWallpaperPhoto')) $('chooseWallpaperPhoto').addEventListener('click', () => $('wallpaperFile').click());
+if($('takeWallpaperPhoto')) $('takeWallpaperPhoto').addEventListener('click', () => $('wallpaperCameraFile').click());
+if($('wallpaperCameraFile')) $('wallpaperCameraFile').addEventListener('change', () => { const f = $('wallpaperCameraFile').files[0]; if(!f) return; const dt = new DataTransfer(); dt.items.add(f); $('wallpaperFile').files = dt.files; $('wallpaperFile').dispatchEvent(new Event('change')); });
+if($('usePictureWallpaper')) $('usePictureWallpaper').addEventListener('click', () => { const c = $('pictureCanvas'); if(!c){ $('wallpaperStatus').textContent = 'Open Picture first.'; return; } localStorage.setItem('seraphiym_wallpaper', JSON.stringify({type:'image', value:c.toDataURL('image/jpeg', .85)})); applyWallpaper(); $('wallpaperStatus').textContent = 'Picture editor image set as app wallpaper.'; });
+if($('setPhoneWallpaper')) $('setPhoneWallpaper').addEventListener('click', () => { const data = wallpaperDataUrl(); if(window.AndroidWallpaper && AndroidWallpaper.setWallpaper){ AndroidWallpaper.setWallpaper(data.split(',')[1]); $('wallpaperStatus').textContent = 'Phone wallpaper sent to Android.'; } else { $('wallpaperStatus').textContent = 'Phone wallpaper setting works inside the APK.'; } });
+renderExplore(); renderLibraryTemplate(); renderProfile();
 
 $('saveSettings').addEventListener('click', () => {
   localStorage.setItem('seraphiym_plan', $('planSelect').value);
