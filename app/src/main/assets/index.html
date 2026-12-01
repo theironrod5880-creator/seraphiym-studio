@@ -976,7 +976,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.8</p>
+        <p>Seraphiym Studio 4.9</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1383,12 +1383,16 @@ function renderBryarQuick(){
 function openTab(name){
   if(name === 'browser') name = 'home';
   currentTab = name;
-  if(typeof updateGoogleBottom === 'function') updateGoogleBottom(name);
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-  renderBryarQuick();
+  try{ if(typeof updateGoogleBottom === 'function') updateGoogleBottom(name); }catch(e){}
+  try{ renderBryarQuick(); }catch(e){}
   if(name === 'ebooks' && typeof setEbookMode === 'function') setEbookMode('read');
 }
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-google-tab]'); if(g){ openTab(g.dataset.googleTab); return; }
+  const o = e.target.closest('[data-open]'); if(o){ openTab(o.dataset.open); }
+});
 document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => openTab(b.dataset.open)));
 if($('adInfo')) $('adInfo').addEventListener('click', () => setReply('Advertising block: this free-plan space can carry a sponsor message. Paid Study and Deep Study remove the block.'));
@@ -3107,7 +3111,7 @@ function updateGoogleBottom(name){
   const map = {home:'home',explore:'explore',picture:'picture',visuals:'picture',public:'public',library:'library',profile:'public',song:'home',studio:'home',video:'picture',multi:'home',ebooks:'library',vaults:'library',shortcuts:'explore',bryar:'home',plans:'public',settings:'public'};
   const active = map[name] || 'home';
   document.querySelectorAll('[data-google-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.googleTab === active));
-  const badge = $('publicBadge'); if(badge) badge.textContent = Math.min(99, loadPublicPosts().length) + '+';
+  const badge = $('publicBadge'); if(badge){ try{ badge.textContent = Math.min(99, loadPublicPosts().length) + '+'; }catch(e){ badge.textContent = '9+'; } }
 }
 document.querySelectorAll('[data-google-tab]').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.googleTab)));
 if($('accountAvatarBtn')) $('accountAvatarBtn').addEventListener('click', () => { const account = loadAccountSettings(); $('accountMenuName').textContent = account.displayName || 'Praise Jah Productions'; applyProfilePicture(); document.body.classList.toggle('account-open'); });
