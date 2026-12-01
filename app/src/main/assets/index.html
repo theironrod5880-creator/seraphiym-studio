@@ -99,6 +99,18 @@
   .profile-cover{border-radius:26px;padding:18px;background:linear-gradient(140deg,#111827,#7c2d12 55%,#082f49);border:1px solid var(--line);margin:0 0 12px}
   .profile-avatar{width:92px;height:92px;border-radius:999px;background:linear-gradient(140deg,#f59e0b,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:#fff;border:3px solid rgba(255,255,255,.35)}
   .creator-card{min-width:190px;border-radius:20px;background:#1d1a33;border:1px solid var(--line);padding:14px}
+
+  .browser-start{padding:18px 4px 8px;text-align:center}
+  .browser-logo{font-size:44px;font-weight:900;letter-spacing:.02em;margin:8px 0 18px}
+  .browser-searchbar{display:flex;align-items:center;gap:8px;background:#2b3048;border:1px solid var(--line);border-radius:999px;padding:8px 10px;margin:0 0 12px}
+  .browser-searchbar input{flex:1;border:0;background:transparent;padding:8px 4px;font-size:17px}
+  .browser-iconbtn{border:0;background:transparent;font-size:22px;padding:8px;border-radius:999px}
+  .browser-mode-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+  .browser-mode{border-radius:999px;background:#2b3048;border:1px solid var(--line);padding:13px;font-weight:700}
+  .browser-mode.active{background:var(--accent);color:#17112f}
+  .shortcut-row{display:flex;gap:14px;overflow-x:auto;padding:10px 2px 14px;scrollbar-width:none}.shortcut-row::-webkit-scrollbar{display:none}
+  .shortcut{min-width:86px;border:0;background:transparent;color:var(--text);display:flex;flex-direction:column;gap:7px;align-items:center;font-size:13px}
+  .shortcut span:first-child{width:62px;height:62px;border-radius:999px;background:#2b3048;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900}
 </style>
 </head>
 <body>
@@ -496,6 +508,21 @@
     <div class="card ai-panel"><h3>Bryar AI Search Guide</h3><p class="small">Bryar can guide the search, process the question, and frame results in harmony with biblical principles.</p><div class="row"><button data-ai-action="guide" data-ai-context="browser">Guide me</button><button data-ai-action="process" data-ai-context="browser">Process this</button><button data-ai-action="improve" data-ai-context="browser">Improve</button><button data-ai-action="next" data-ai-context="browser">Next step</button></div><p class="small ai-context-note" id="aiNote-browser">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
       <h2>Browser</h2>
+      <div class="browser-start">
+        <div class="browser-logo">Seraphiym</div>
+        <div class="browser-searchbar"><button class="browser-iconbtn" id="browserNewTab" aria-label="New tab">＋</button><input id="browserSearch" placeholder="Search or type URL"><button class="browser-iconbtn" id="browserVoice" aria-label="Voice search">🎙</button><button class="browser-iconbtn" id="browserLens" aria-label="Search by photo">◎</button></div>
+        <div class="browser-mode-row"><button class="browser-mode" id="browserAiMode">✦ AI Mode</button><button class="browser-mode" id="browserIncognito">Incognito</button></div>
+        <div class="shortcut-row">
+          <button class="shortcut" data-url="https://github.com/theironrod5880-creator"><span>G</span><span>theironrod…</span></button>
+          <button class="shortcut" data-url="https://github.com/theironrod5880-creator/seraphiym-studio"><span>S</span><span>Seraphiym…</span></button>
+          <button class="shortcut" data-url="https://github.com/theironrod5880-creator/seraphiym-studio/commits/main"><span>C</span><span>Commits…</span></button>
+          <button class="shortcut" data-url="https://theironrod5880-creator.github.io/5880-concepts-website-/"><span>5</span><span>5,880…</span></button>
+          <button class="shortcut" data-url="https://www.jw.org"><span>J</span><span>JW.org</span></button>
+          <button class="shortcut" data-url="https://suno.com"><span>♪</span><span>Suno</span></button>
+        </div>
+        <p id="browserStartStatus" class="small"></p>
+      </div>
+
       <div class="row">
         <input id="browserUrl" placeholder="example.com" style="flex:1 1 220px;width:auto">
         <button class="primary" id="browserGo">Go</button>
@@ -1745,6 +1772,26 @@ function normalizeUrl(v){
   if(!/^https?:\/\//i.test(v)) v = 'https://' + v;
   return v;
 }
+
+let browserIncognito = false;
+function browserSearchGo(){
+  const q = $('browserSearch').value.trim(); if(!q) return;
+  const looksUrl = q.includes('.') && !q.includes(' ');
+  const u = looksUrl ? normalizeUrl(q) : 'https://www.google.com/search?q=' + encodeURIComponent(q);
+  $('browserUrl').value = u; $('browserFrame').src = u;
+  $('browserStartStatus').textContent = browserIncognito ? 'Incognito search opened. Shortcut history is not saved.' : 'Search opened.';
+}
+$('browserSearch').addEventListener('keydown', e => { if(e.key === 'Enter') browserSearchGo(); });
+$('browserNewTab').addEventListener('click', () => { $('browserSearch').value = ''; $('browserUrl').value = ''; $('browserFrame').src = 'about:blank'; $('browserStartStatus').textContent = 'New browser tab ready.'; });
+$('browserAiMode').addEventListener('click', () => { const q = $('browserSearch').value.trim() || 'guide me'; $('bryarInput').value = q; $('bryarAsk').click(); $('browserStartStatus').textContent = 'AI Mode sent the search to Bryar.'; });
+$('browserIncognito').addEventListener('click', () => { browserIncognito = !browserIncognito; $('browserIncognito').classList.toggle('active', browserIncognito); $('browserStartStatus').textContent = browserIncognito ? 'Incognito on. This browser session will not save shortcut history.' : 'Incognito off.'; });
+$('browserLens').addEventListener('click', () => { openTab('picture'); });
+$('browserVoice').addEventListener('click', () => {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!Rec){ $('browserStartStatus').textContent = 'Voice search is not available here. Type the search instead.'; return; }
+  const rec = new Rec(); rec.lang = 'en-US'; rec.onresult = e => { $('browserSearch').value = e.results[0][0].transcript; browserSearchGo(); }; rec.onerror = () => { $('browserStartStatus').textContent = 'Voice search stopped.'; }; rec.start();
+});
+
 $('browserGo').addEventListener('click', () => { const u = normalizeUrl($('browserUrl').value); if(u) $('browserFrame').src = u; });
 $('browserBack').addEventListener('click', () => { try{ $('browserFrame').contentWindow.history.back(); }catch(e){} });
 $('browserReload').addEventListener('click', () => { try{ $('browserFrame').contentWindow.location.reload(); }catch(e){ $('browserFrame').src = $('browserFrame').src; } });
