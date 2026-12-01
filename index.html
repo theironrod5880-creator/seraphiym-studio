@@ -233,6 +233,22 @@
 
   .genre-reggae{background:linear-gradient(135deg,#facc15,#16a34a,#dc2626)}.genre-house{background:linear-gradient(135deg,#0f766e,#2563eb)}.genre-kpop{background:linear-gradient(135deg,#db2777,#7c3aed)}.genre-rock{background:linear-gradient(135deg,#0f766e,#111827)}.genre-country{background:linear-gradient(135deg,#f59e0b,#dc2626)}.genre-rnb{background:linear-gradient(135deg,#ef4444,#f59e0b)}
   .profile-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.profile-actions button{border-radius:999px}.album-row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px}.album-card{min-width:150px;text-align:left}.album-cover{height:150px;border-radius:18px;display:flex;align-items:flex-end;padding:12px;color:#fff;font-weight:850;text-shadow:0 2px 8px rgba(0,0,0,.7)}
+
+  header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .header-actions{display:flex;gap:8px;align-items:center}
+  .account-avatar{width:46px;height:46px;border-radius:50%;border:2px solid #facc15;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-weight:900;background-size:cover;background-position:center}
+  .top-tabs-btn{border-radius:999px;padding:10px 14px}
+  #topTabsPanel{display:none;position:fixed;top:86px;right:12px;width:min(360px,92vw);max-height:72vh;overflow:auto;z-index:80;background:rgba(12,8,28,.98);border:1px solid var(--line);border-radius:22px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  body.top-tabs-open #topTabsPanel{display:block}
+  .top-tabs-group h4{margin:10px 4px 6px;text-transform:capitalize}.top-tabs-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.top-tabs-grid button{border-radius:16px;padding:10px 6px}
+  #topTabset{display:none;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}#topTabset::-webkit-scrollbar{display:none}
+  body.placement-top-icons #topTabset{display:flex}
+  .top-icon-tab{min-width:76px;border-radius:18px;padding:10px 6px;display:flex;flex-direction:column;gap:4px;align-items:center;font-size:12px}
+  body.placement-top-icons nav,body.placement-top-icons #actionTabset,body.placement-top-dropdown nav,body.placement-top-dropdown #actionTabset{display:none!important}
+  body.placement-top-icons main,body.placement-top-dropdown main{padding-bottom:120px}
+  body.placement-bottom #topTabsBtn{display:none}
+  .public-post{border:1px solid var(--line);border-radius:20px;padding:14px;margin:12px 0;background:rgba(255,255,255,.04)}
+  .public-cover{height:150px;border-radius:18px;display:flex;align-items:flex-end;padding:12px;color:#fff;font-weight:850;text-shadow:0 2px 8px rgba(0,0,0,.7);margin:10px 0}
 </style>
 </head>
 <body>
@@ -241,9 +257,13 @@
     <h1>Seraphiym Studio</h1>
     <p style="margin:4px 0 0">AI studio hosted by Bryar — host, guide, processor, and assistant in every part.</p>
   </div>
-  <span class="badge" id="planBadge">Free</span>
+  <div class="header-actions"><span class="badge" id="planBadge">Free</span><button id="topTabsBtn" class="top-tabs-btn">Tabs ▾</button><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 
+<section id="topTabsPanel" aria-label="Top right tabs">
+  <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tabs</h3><button id="topTabsClose">Close</button></div>
+  <div id="topTabsList"></div>
+</section>
 <section id="controlCenter" aria-label="Control center">
   <div class="control-handle"><button id="controlToggle">Controls ▾</button><div class="control-tabs"><button data-control-layer="bryar" class="active">Bryar</button><button data-control-layer="player">Player</button><button data-control-layer="actions">Actions</button></div></div>
   <div class="control-layer active" id="layer-bryar">
@@ -298,6 +318,7 @@
   <button data-tab="shortcuts">Shortcuts</button>
   <button data-tab="plans">Plans</button>
   <button data-tab="multi">Multi</button>
+  <button data-tab="public">Public</button>
   <button data-tab="settings">Settings</button>
 </nav>
 
@@ -313,6 +334,16 @@
 
   <section class="tab active" id="tab-home">
     <div class="home-brand"><div class="home-logo">SERAPHIYM</div><div class="row"><button class="home-round" data-open="plans" aria-label="Plans">🔔</button><button class="home-round" data-open="settings" aria-label="Settings">◉</button></div></div>
+    <div id="topTabset" aria-label="Top icon tabs">
+      <button class="top-icon-tab" data-open="home"><span>▶</span><span>Home</span></button>
+      <button class="top-icon-tab" data-open="explore"><span>⌕</span><span>Explore</span></button>
+      <button class="top-icon-tab" data-open="song"><span>♪</span><span>Song</span></button>
+      <button class="top-icon-tab" data-open="visuals"><span>✦</span><span>Visuals</span></button>
+      <button class="top-icon-tab" data-open="library"><span>☰</span><span>Library</span></button>
+      <button class="top-icon-tab" data-open="public"><span>◎</span><span>Public</span></button>
+      <button class="top-icon-tab" data-open="profile"><span>◉</span><span>Profile</span></button>
+      <button class="top-icon-tab" id="topMoreTabs"><span>▾</span><span>More</span></button>
+    </div>
     <div class="home-functions" aria-label="Main app functions">
       <button class="home-function hf-a" data-open="bryar"><span>Bryar</span><small>Ask and route</small></button>
       <button class="home-function hf-b" data-open="song"><span>Song</span><small>Write and remix</small></button>
@@ -908,7 +939,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.4</p>
+        <p>Seraphiym Studio 4.5</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -953,6 +984,8 @@
     <div class="card">
       <h3>Layout and style options</h3>
       <p class="small">These options save on this device so the app can keep different styles and functions.</p>
+      <label for="layoutTabPlacement">Main tab placement</label>
+      <select id="layoutTabPlacement"><option value="top-icons">Top icon tabset</option><option value="top-dropdown">Top right dropdown tabs</option><option value="bottom">Bottom tabs</option></select>
       <label for="navStyleSelect">Bottom tab style</label>
       <select id="navStyleSelect"><option value="classic">Classic bottom tabs</option><option value="action">Action dropdown tabset</option></select>
       <label for="controlStyleSelect">Bryar and player controls</label>
@@ -1193,9 +1226,28 @@
     <div class="daily-head" style="margin-top:14px"><h2>New Songs</h2><button data-open="library">More ›</button></div>
     <div id="exploreNewSongs"></div>
   </section>
+  <section class="tab" id="tab-public">
+    <div class="card">
+      <h2>Public Works</h2>
+      <p class="small">Post creations, search public works, and open creator profiles.</p>
+      <div class="search-pill"><span>⌕</span><input id="publicSearch" placeholder="Search works, creators, tags"></div>
+      <label for="publicTitle">Post title</label>
+      <input id="publicTitle" placeholder="Name your work">
+      <label for="publicType">Work type</label>
+      <select id="publicType"><option>Song</option><option>Visual</option><option>Video</option><option>Text</option><option>Study</option></select>
+      <label for="publicText">Description</label>
+      <textarea id="publicText" rows="4" placeholder="Tell people what you made"></textarea>
+      <label for="publicTags">Tags</label>
+      <input id="publicTags" placeholder="southern gothic, testimony, timeline">
+      <div class="row" style="margin-top:10px"><button class="primary" id="publishPublicWork">Post public work</button><button id="postCurrentSong">Post current song</button><button id="postCurrentVisual">Post visual prompt</button></div>
+      <p id="publicStatus" class="small">Public posts save on this device until the public server is connected.</p>
+    </div>
+    <div id="publicFeed"></div>
+  </section>
   <section class="tab" id="tab-profile">
     <div class="card ai-panel"><h3>Bryar AI Profile Guide</h3><p class="small">Bryar can guide the profile, process recent songs, improve the public page, and name the next release step.</p><div class="row"><button data-ai-action="guide" data-ai-context="profile">Guide me</button><button data-ai-action="process" data-ai-context="profile">Process this</button><button data-ai-action="improve" data-ai-context="profile">Improve</button><button data-ai-action="next" data-ai-context="profile">Next step</button></div><p class="small ai-context-note" id="aiNote-profile">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="profile-cover"><div class="row"><div class="profile-avatar" id="profileAvatar">P</div><div style="flex:1"><h2 id="profileName">Praise Jah Productions</h2><p id="profileHandle">@borninthemud</p><p class="small" id="profileStats">0 songs · 0 liked · 0 published</p></div><button class="primary" data-open="song">▶</button></div></div>
+    <div class="card"><h3>Profile picture</h3><p class="small">Choose the round account picture shown at the top.</p><label for="profilePictureFile">Choose picture</label><input id="profilePictureFile" type="file" accept="image/*"><div class="row" style="margin-top:10px"><button id="usePictureProfile">Use Picture editor image</button><button id="removeProfilePicture">Remove picture</button></div><p id="profilePictureStatus" class="small"></p></div>
     <div class="profile-actions"><button id="profileShare">Share</button><button data-open="shortcuts">Notifications</button><button data-open="settings">Settings</button><button data-open="plans">Pro</button></div>
     <div class="card"><h3>Praise Jah Productions</h3><p class="small" id="profileBio">I'm nobody God is Everything</p><div class="row"><button>southern gothic hip hop</button><button>apocalyptic</button><button>folk</button><button id="profileEdit">Edit</button></div><p id="profileActionStatus" class="small"></p></div>
     <div class="daily-head"><h2>Albums</h2><button data-open="library">More ›</button></div>
@@ -1705,15 +1757,18 @@ $('controlStop').addEventListener('click', () => { playerStopAll(); openControlL
 
 const actionGroups = {
   create:[['Song','song'],['Beat','studio'],['Multi','multi'],['Visuals','visuals']],
-  media:[['Video','video'],['Picture','picture'],['Explore','explore'],['Profile','profile']],
+  media:[['Video','video'],['Picture','picture'],['Explore','explore'],['Public','public'],['Profile','profile']],
   study:[['Library','library'],['Ebooks','ebooks'],['Vaults','vaults'],['Home Browser','home'],['Shortcuts','shortcuts']],
   system:[['Home','home'],['Bryar','bryar'],['Plans','plans'],['Settings','settings']]
 };
 let activeActionGroup = 'create';
-function loadLayoutOptions(){ try{ return Object.assign({nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}, JSON.parse(localStorage.getItem('seraphiym_layout_options') || '{}')); }catch(e){ return {nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}; } }
+function loadLayoutOptions(){ try{ return Object.assign({nav:'action',placement:'top-icons',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}, JSON.parse(localStorage.getItem('seraphiym_layout_options') || '{}')); }catch(e){ return {nav:'action',placement:'top-icons',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}; } }
 function applyLayoutOptions(){
   const o = loadLayoutOptions();
   document.body.classList.toggle('nav-action', o.nav === 'action');
+  document.body.classList.toggle('placement-top-icons', (o.placement || 'top-icons') === 'top-icons');
+  document.body.classList.toggle('placement-top-dropdown', o.placement === 'top-dropdown');
+  document.body.classList.toggle('placement-bottom', o.placement === 'bottom');
   document.body.classList.toggle('control-always-open', o.control === 'always');
   document.body.classList.toggle('style-calm', o.color === 'calm');
   document.body.classList.toggle('tiles-simple', o.tiles === 'simple');
@@ -1722,13 +1777,13 @@ function applyLayoutOptions(){
   document.body.classList.toggle('bryar-style-split', o.bryarStyle === 'split');
   if(o.bryarStyle === 'split') document.body.classList.add('bryar-split');
   if(o.control === 'always') openControlLayer(document.querySelector('[data-control-layer].active')?.dataset.controlLayer || 'bryar');
-  if($('navStyleSelect')){ $('navStyleSelect').value = o.nav; $('controlStyleSelect').value = o.control; $('colorStyleSelect').value = o.color; $('tileStyleSelect').value = o.tiles; $('layoutPresetSelect').value = o.preset || 'custom'; if($('bryarStyleSelect')){ $('bryarStyleSelect').value = o.bryarStyle || 'dropdown'; $('bryarTranscriptToggle').checked = o.bryarTranscript !== false; } }
+  if($('navStyleSelect')){ $('navStyleSelect').value = o.nav; if($('layoutTabPlacement')) $('layoutTabPlacement').value = o.placement || 'top-icons'; $('controlStyleSelect').value = o.control; $('colorStyleSelect').value = o.color; $('tileStyleSelect').value = o.tiles; $('layoutPresetSelect').value = o.preset || 'custom'; if($('bryarStyleSelect')){ $('bryarStyleSelect').value = o.bryarStyle || 'dropdown'; $('bryarTranscriptToggle').checked = o.bryarTranscript !== false; } }
 }
 function saveLayoutOptionsFromForm(){
-  let o = {nav:$('navStyleSelect').value, control:$('controlStyleSelect').value, color:$('colorStyleSelect').value, tiles:$('tileStyleSelect').value, preset:$('layoutPresetSelect').value, bryarStyle:$('bryarStyleSelect').value, bryarTranscript:$('bryarTranscriptToggle').checked};
-  if(o.preset === 'creator') o = {nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'creator',bryarStyle:'window',bryarTranscript:true};
-  if(o.preset === 'study') o = {nav:'action',control:'always',color:'calm',tiles:'simple',preset:'study',bryarStyle:'split',bryarTranscript:true};
-  if(o.preset === 'simple') o = {nav:'classic',control:'dropdown',color:'calm',tiles:'simple',preset:'simple',bryarStyle:'dropdown',bryarTranscript:true};
+  let o = {nav:$('navStyleSelect').value, placement:$('layoutTabPlacement') ? $('layoutTabPlacement').value : 'top-icons', control:$('controlStyleSelect').value, color:$('colorStyleSelect').value, tiles:$('tileStyleSelect').value, preset:$('layoutPresetSelect').value, bryarStyle:$('bryarStyleSelect').value, bryarTranscript:$('bryarTranscriptToggle').checked};
+  if(o.preset === 'creator') o = {nav:'action',placement:'top-icons',control:'dropdown',color:'colorful',tiles:'colorful',preset:'creator',bryarStyle:'window',bryarTranscript:true};
+  if(o.preset === 'study') o = {nav:'action',placement:'top-dropdown',control:'always',color:'calm',tiles:'simple',preset:'study',bryarStyle:'split',bryarTranscript:true};
+  if(o.preset === 'simple') o = {nav:'classic',placement:'bottom',control:'dropdown',color:'calm',tiles:'simple',preset:'simple',bryarStyle:'dropdown',bryarTranscript:true};
   localStorage.setItem('seraphiym_layout_options', JSON.stringify(o)); applyLayoutOptions(); $('layoutOptionsStatus').textContent = 'Layout options saved on this device.';
 }
 function renderActionGroup(group){
@@ -2935,7 +2990,7 @@ function renderLibraryTemplate(){
 function renderProfile(){
   const account = loadAccountSettings(); const songs = loadMySongs();
   const name = account.displayName || 'Praise Jah Productions';
-  $('profileName').textContent = name; $('profileAvatar').textContent = name.slice(0,1).toUpperCase();
+  $('profileName').textContent = name; $('profileAvatar').textContent = name.slice(0,1).toUpperCase(); if(typeof applyProfilePicture === 'function') applyProfilePicture();
   $('profileStats').textContent = songs.length + ' songs · ' + songs.filter(s => s.liked).length + ' liked · ' + songs.filter(s => s.published).length + ' published';
   $('profileRecentSongs').innerHTML = songRows((songs.length ? songs : catalogSongs).slice(0,5)); bindSongRows();
   const albums = [['Born In The Mud','hf-a'],['Let That White Horse Ride','hf-c'],['Outlaw For the Kingdom','hf-d'],['All Songs','hf-b']];
@@ -2960,6 +3015,55 @@ if($('takeWallpaperPhoto')) $('takeWallpaperPhoto').addEventListener('click', ()
 if($('wallpaperCameraFile')) $('wallpaperCameraFile').addEventListener('change', () => { const f = $('wallpaperCameraFile').files[0]; if(!f) return; const dt = new DataTransfer(); dt.items.add(f); $('wallpaperFile').files = dt.files; $('wallpaperFile').dispatchEvent(new Event('change')); });
 if($('usePictureWallpaper')) $('usePictureWallpaper').addEventListener('click', () => { const c = $('pictureCanvas'); if(!c){ $('wallpaperStatus').textContent = 'Open Picture first.'; return; } localStorage.setItem('seraphiym_wallpaper', JSON.stringify({type:'image', value:c.toDataURL('image/jpeg', .85)})); applyWallpaper(); $('wallpaperStatus').textContent = 'Picture editor image set as app wallpaper.'; });
 if($('setPhoneWallpaper')) $('setPhoneWallpaper').addEventListener('click', () => { const data = wallpaperDataUrl(); if(window.AndroidWallpaper && AndroidWallpaper.setWallpaper){ AndroidWallpaper.setWallpaper(data.split(',')[1]); $('wallpaperStatus').textContent = 'Phone wallpaper sent to Android.'; } else { $('wallpaperStatus').textContent = 'Phone wallpaper setting works inside the APK.'; } });
+
+function applyProfilePicture(){
+  const pic = localStorage.getItem('seraphiym_profile_picture') || '';
+  const account = loadAccountSettings(); const initial = (account.displayName || 'Praise Jah Productions').slice(0,1).toUpperCase();
+  ['accountAvatarBtn','profileAvatar'].forEach(id => { const el = $(id); if(!el) return; if(pic){ el.style.backgroundImage = 'url(' + pic + ')'; el.textContent = ''; } else { el.style.backgroundImage = ''; el.textContent = initial; } });
+}
+function setProfilePicture(dataUrl){
+  if(dataUrl) localStorage.setItem('seraphiym_profile_picture', dataUrl); else localStorage.removeItem('seraphiym_profile_picture');
+  applyProfilePicture(); if($('profilePictureStatus')) $('profilePictureStatus').textContent = dataUrl ? 'Profile picture saved.' : 'Profile picture removed.';
+}
+if($('accountAvatarBtn')) $('accountAvatarBtn').addEventListener('click', () => openTab('profile'));
+if($('profilePictureFile')) $('profilePictureFile').addEventListener('change', () => { const f = $('profilePictureFile').files[0]; if(!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const scale = Math.min(1, 512 / img.width); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); setProfilePicture(c.toDataURL('image/jpeg', .85)); }; img.src = URL.createObjectURL(f); });
+if($('usePictureProfile')) $('usePictureProfile').addEventListener('click', () => { const c = $('pictureCanvas'); if(!c){ $('profilePictureStatus').textContent = 'Open Picture first.'; return; } setProfilePicture(c.toDataURL('image/jpeg', .85)); });
+if($('removeProfilePicture')) $('removeProfilePicture').addEventListener('click', () => setProfilePicture(''));
+function renderTopTabs(){
+  if(!$('topTabsList')) return;
+  const icons = {home:'⌂',bryar:'B',song:'♪',studio:'♩',video:'▣',visuals:'✦',picture:'▧',multi:'✚',library:'☰',ebooks:'▤',vaults:'▦',shortcuts:'☆',explore:'⌕',public:'◎',profile:'◉',plans:'◆',settings:'⚙'};
+  $('topTabsList').innerHTML = Object.keys(actionGroups).map(g => '<div class="top-tabs-group"><h4>' + g + '</h4><div class="top-tabs-grid">' + actionGroups[g].map(item => '<button data-top-tab="' + item[1] + '"><span>' + (icons[item[1]] || '•') + '</span><br>' + item[0] + '</button>').join('') + '</div></div>').join('');
+  document.querySelectorAll('[data-top-tab]').forEach(btn => btn.addEventListener('click', () => { openTab(btn.dataset.topTab); document.body.classList.remove('top-tabs-open'); }));
+}
+if($('topTabsBtn')) $('topTabsBtn').addEventListener('click', () => { renderTopTabs(); document.body.classList.toggle('top-tabs-open'); });
+if($('topTabsClose')) $('topTabsClose').addEventListener('click', () => document.body.classList.remove('top-tabs-open'));
+if($('topMoreTabs')) $('topMoreTabs').addEventListener('click', () => { renderTopTabs(); document.body.classList.add('top-tabs-open'); });
+function starterPublicPosts(){ return catalogSongs.map((s,i) => ({id:'public-' + s.id, title:s.title, type:'Song', creator:'Praise Jah Productions', handle:'@borninthemud', text:s.style + ' · ' + (s.duration || ''), tags:'southern gothic testimony song', likes:3+i, liked:false, template:['hf-a','hf-b','hf-c','hf-d','hf-e'][i%5]})); }
+function loadPublicPosts(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_public_posts') || 'null'); return Array.isArray(list) ? list : starterPublicPosts(); }catch(e){ return starterPublicPosts(); } }
+function savePublicPosts(list){ localStorage.setItem('seraphiym_public_posts', JSON.stringify(list)); renderPublicFeed(); }
+function renderPublicFeed(){
+  if(!$('publicFeed')) return;
+  const q = ($('publicSearch').value || '').toLowerCase();
+  let posts = loadPublicPosts();
+  if(q) posts = posts.filter(p => ((p.title||'')+' '+(p.creator||'')+' '+(p.handle||'')+' '+(p.type||'')+' '+(p.text||'')+' '+(p.tags||'')).toLowerCase().includes(q));
+  $('publicFeed').innerHTML = posts.length ? posts.map(p => '<article class="public-post"><div class="row"><div class="profile-avatar">' + escapeHtml((p.creator||'P').slice(0,1)) + '</div><div style="flex:1"><strong>' + escapeHtml(p.creator || 'Creator') + '</strong><br><small>' + escapeHtml(p.handle || '') + ' · ' + escapeHtml(p.type || 'Work') + '</small></div><button data-public-profile="' + p.id + '">Profile</button></div><div class="public-cover ' + (p.template || 'hf-a') + '">' + escapeHtml(p.title || 'Untitled work') + '</div><p>' + escapeHtml(p.text || '') + '</p><p class="small">' + escapeHtml(p.tags || '') + '</p><div class="row"><button data-public-like="' + p.id + '">' + (p.liked ? 'Liked' : 'Like') + ' · ' + (p.likes || 0) + '</button><button data-public-share="' + p.id + '">Share</button><button data-public-save="' + p.id + '">Save to Library</button></div></article>').join('') : '<p class="small">No public works match that search.</p>';
+  document.querySelectorAll('[data-public-like]').forEach(btn => btn.addEventListener('click', () => { const list = loadPublicPosts(); const p = list.find(x => x.id === btn.dataset.publicLike); if(p){ p.liked = !p.liked; p.likes = Math.max(0,(p.likes||0) + (p.liked ? 1 : -1)); savePublicPosts(list); } }));
+  document.querySelectorAll('[data-public-share]').forEach(btn => btn.addEventListener('click', async () => { const p = loadPublicPosts().find(x => x.id === btn.dataset.publicShare); if(!p) return; const text = p.title + ' by ' + p.creator + ' — ' + p.text; try{ await navigator.clipboard.writeText(text); $('publicStatus').textContent = 'Share text copied.'; }catch(e){ $('publicStatus').textContent = text; } }));
+  document.querySelectorAll('[data-public-save]').forEach(btn => btn.addEventListener('click', () => { const p = loadPublicPosts().find(x => x.id === btn.dataset.publicSave); if(!p) return; const list = loadPersonalSources(); list.unshift({id:'source-' + Date.now().toString(36), title:p.title, tags:p.tags || 'public work', text:p.creator + '\n' + p.text}); savePersonalSources(list); $('publicStatus').textContent = 'Saved to Library: ' + p.title; }));
+  document.querySelectorAll('[data-public-profile]').forEach(btn => btn.addEventListener('click', () => openTab('profile')));
+}
+function publishPublicPost(title,type,text,tags){
+  if(!title || !text){ $('publicStatus').textContent = 'Add a title and description first.'; return; }
+  const account = loadAccountSettings(); const list = loadPublicPosts();
+  list.unshift({id:'public-' + Date.now().toString(36), title:title, type:type, creator:account.displayName || 'Praise Jah Productions', handle:'@borninthemud', text:text, tags:tags, likes:0, liked:false, template:'hf-b'});
+  savePublicPosts(list); $('publicStatus').textContent = 'Posted to Public Works: ' + title;
+}
+if($('publicSearch')) $('publicSearch').addEventListener('input', renderPublicFeed);
+if($('publishPublicWork')) $('publishPublicWork').addEventListener('click', () => publishPublicPost($('publicTitle').value.trim(), $('publicType').value, $('publicText').value.trim(), $('publicTags').value.trim()));
+if($('postCurrentSong')) $('postCurrentSong').addEventListener('click', () => publishPublicPost($('songTitle').value.trim() || 'New song', 'Song', ($('songStyle').value || '') + '\n' + ($('songLyrics').value || '').slice(0,500), 'song southern gothic'));
+if($('postCurrentVisual')) $('postCurrentVisual').addEventListener('click', () => publishPublicPost($('visualTitle').value.trim() || 'New visual', 'Visual', $('visualPrompt').value.trim(), 'visual video'));
+applyProfilePicture(); renderTopTabs(); renderPublicFeed();
+
 renderExplore(); renderLibraryTemplate(); renderProfile();
 
 $('saveSettings').addEventListener('click', () => {
