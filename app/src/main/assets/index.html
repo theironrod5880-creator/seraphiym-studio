@@ -498,9 +498,36 @@
 
     <div class="card ai-panel"><h3>Bryar AI Study Guide</h3><p class="small">Bryar can guide study from the cards and process a question through the four-tier check.</p><div class="row"><button data-ai-action="guide" data-ai-context="library">Guide me</button><button data-ai-action="process" data-ai-context="library">Process this</button><button data-ai-action="improve" data-ai-context="library">Improve</button><button data-ai-action="next" data-ai-context="library">Next step</button></div><p class="small ai-context-note" id="aiNote-library">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
-      <h2>Study Library</h2>
-      <p class="small">Public study cards built into the app. Bryar can answer from these cards offline; the server can carry the fuller study companion later.</p>
+      <h2>Personal Library</h2>
+      <p class="small">Your public library starts with a few examples. Add sources here, or let Bryar build it from your ledger as he learns how to assist you.</p>
+      <label for="personalSourceSearch">Search personal sources</label>
+      <input id="personalSourceSearch" placeholder="Search your sources">
+      <div id="personalSourceList"></div>
+      <label for="personalSourceTitle">Source title</label>
+      <input id="personalSourceTitle" placeholder="Source title">
+      <label for="personalSourceTags">Tags</label>
+      <input id="personalSourceTags" placeholder="study, song, family, work">
+      <label for="personalSourceText">Source text / notes</label>
+      <textarea id="personalSourceText" placeholder="Open a source here, edit it, or write a new source"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="savePersonalSource">Save source</button>
+        <button id="newPersonalSource">New source</button>
+        <button id="buildPersonalLibrary">Build from ledger</button>
+        <button id="deletePersonalSource">Delete source</button>
+      </div>
+      <p id="personalLibraryStatus" class="small">Personal sources stay on this device and personalize Bryar’s help.</p>
+    </div>
+    <div class="card" id="systemLibraryCard" style="display:none">
+      <h2>System Source Library</h2>
+      <p class="small">Admin only. This is the source library Bryar uses. It is open and editable in admin app mode, and hidden in the public app.</p>
       <div id="libraryList"></div>
+      <label for="systemLibraryText">System sources editor</label>
+      <textarea id="systemLibraryText" rows="12"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="saveSystemLibrary">Save system sources</button>
+        <button id="resetSystemLibrary">Reset system sources</button>
+      </div>
+      <p id="systemLibraryStatus" class="small"></p>
     </div>
   </section>
 
@@ -931,7 +958,8 @@ function renderAds(){
   $('adText').textContent = ad.text;
 }
 setInterval(() => { adIndex++; renderAds(); }, 12000);
-function setReply(text){ $('bryarReply').textContent = text; }
+function conscienceView(){ return '\n\nBiblical conscience view: love, wisdom, justice, and power check — result framed in harmony with biblical principles.'; }
+function setReply(text){ const value = String(text || ''); $('bryarReply').textContent = value.includes('Biblical conscience view:') || value.includes('asking the server') ? value : value + conscienceView(); }
 let currentTab = 'home';
 const aiGuides = {
   home:'Bryar host guide: choose the work — beat, song, video, picture, vault, study, search, or plans. I will stay with you in that part and process the next step.',
@@ -954,7 +982,7 @@ function collectContext(tab){
   if(tab === 'video') return 'Video. Title: ' + ($('videoTitle').value || 'none') + '. Status: ' + $('videoStatus').textContent;
   if(tab === 'picture') return 'Picture. Brightness: ' + $('brightness').value + '. Contrast: ' + $('contrast').value + '. Words: ' + ($('picText').value || 'none') + '. Status: ' + $('picStatus').textContent;
   if(tab === 'vaults') return 'Vaults. Blocks on device: ' + loadBlocks().length + '. Selected vault: ' + $('vaultName').value + '. Stamp: ' + $('vaultStamp').value + '. Draft text: ' + $('vaultText').value.slice(0,600);
-  if(tab === 'library') return 'Study Library. Cards: ' + library.map(x => x.title).join('; ');
+  if(tab === 'library') return 'Personal Library sources: ' + personalSummary() + '. System Source Library is Bryar internal and hidden in public app. Admin mode: ' + (adminModeOn() ? 'on' : 'off') + '.';
   if(tab === 'browser') return 'Browser. Address or search: ' + ($('browserUrl').value || 'none');
   if(tab === 'plans') return 'Plans. Plan display: ' + getPlan() + '. Server set: ' + (getServer() ? 'yes' : 'no') + '. Usage: ' + $('usageText').textContent;
   return 'Home. Phone status: ' + phoneStatusText();
@@ -1187,6 +1215,7 @@ function renderLibrary(){
 }
 function offlineAnswer(q){
   const t = q.toLowerCase();
+  const personalHit = loadPersonalSources().find(item => (item.title + ' ' + item.tags + ' ' + item.text).toLowerCase().split(/[^a-z0-9]+/).some(k => k.length > 3 && t.includes(k))); if(personalHit) return personalHit.title + ': ' + personalHit.text;
   const hit = library.find(item => item.keys.split(' ').some(k => t.includes(k)));
   if(hit) return hit.title + ': ' + hit.body;
   if(t.includes('song')) return 'Offline core: open Song, write the title and lyrics, then save the sheet to Vaults. Connect the server in Plans for full AI song help.';
@@ -2312,6 +2341,54 @@ $('saveSettings').addEventListener('click', () => {
   $('settingsStatus').textContent = 'Settings saved on this device.';
 });
 $('planSelect').addEventListener('change', () => { localStorage.setItem('seraphiym_plan', $('planSelect').value); renderUsage(); });
+
+
+const personalExamples = [
+  {id:'example-how', title:'Example: How this library grows', tags:'example guide', text:'This personal library starts almost empty. Add sources you trust, save notes from your work, and Bryar will use them to assist you more personally.'},
+  {id:'example-song', title:'Example: Song theme note', tags:'example song', text:'Write the heart of a song here: the road, the mercy, the lesson, and the line that must stay true.'},
+  {id:'example-study', title:'Example: Study question', tags:'example study', text:'Write a study question here. Bryar will answer from your personal sources first, then check the answer through love, wisdom, justice, and power.'}
+];
+let currentPersonalSourceId = '';
+function loadPersonalSources(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_personal_library') || 'null'); return Array.isArray(list) ? list : personalExamples.slice(); }catch(e){ return personalExamples.slice(); } }
+function savePersonalSources(list){ localStorage.setItem('seraphiym_personal_library', JSON.stringify(list)); renderPersonalLibrary(); }
+function personalSummary(){ return loadPersonalSources().map(s => s.title + ' [' + (s.tags || '') + ']').join('; ').slice(0,700); }
+function renderPersonalLibrary(){
+  const q = ($('personalSourceSearch') ? $('personalSourceSearch').value : '').toLowerCase();
+  const list = loadPersonalSources().filter(s => !q || (s.title + ' ' + s.tags + ' ' + s.text).toLowerCase().includes(q));
+  $('personalSourceList').innerHTML = list.map(s => '<div class="block"><strong>' + escapeHtml(s.title) + '</strong><br><span class="small">' + escapeHtml(s.tags || '') + '</span><br><br>' + escapeHtml(s.text.slice(0,240)) + '<br><br><button data-open-source="' + s.id + '">Open source</button></div>').join('') || '<p class="small">No personal sources match.</p>';
+  document.querySelectorAll('[data-open-source]').forEach(btn => btn.addEventListener('click', () => openPersonalSource(btn.dataset.openSource)));
+}
+function openPersonalSource(id){ const s = loadPersonalSources().find(x => x.id === id); if(!s) return; currentPersonalSourceId = id; $('personalSourceTitle').value = s.title; $('personalSourceTags').value = s.tags || ''; $('personalSourceText').value = s.text; $('personalLibraryStatus').textContent = 'Source open: ' + s.title; }
+function upsertPersonalSource(source){ const list = loadPersonalSources(); const i = list.findIndex(s => s.id === source.id); if(i >= 0) list[i] = source; else list.unshift(source); savePersonalSources(list); }
+function buildPersonalLibraryFromLedger(){
+  const blocks = loadBlocks(); const songs = loadMySongs(); const books = loadEbooks(); const account = loadAccountSettings();
+  upsertPersonalSource({id:'ledger-profile', title:'Ledger: Who Bryar is assisting', tags:'ledger profile personalization', text:'Display name: ' + (account.name || 'Praise Jah Productions') + '\nPlan display: ' + getPlan() + '\nBryar should assist this person personally, remember their work patterns from the ledger, and frame every result with the biblical conscience view.'});
+  upsertPersonalSource({id:'ledger-vaults', title:'Ledger: Vault work', tags:'ledger vaults work', text:'Vault blocks on device: ' + blocks.length + '\nRecent vaults: ' + blocks.slice(-8).map(b => b.vault + ' ' + b.number).join(', ')});
+  upsertPersonalSource({id:'ledger-songs', title:'Ledger: Song work', tags:'ledger songs music', text:'Songs in My Songs: ' + songs.length + '\nRecent songs: ' + songs.slice(0,8).map(s => s.title).join(', ')});
+  upsertPersonalSource({id:'ledger-ebooks', title:'Ledger: Books and documents', tags:'ledger ebooks documents', text:'Ebooks on device: ' + books.length + '\nBooks: ' + books.slice(0,8).map(b => b.title).join(', ')});
+  $('personalLibraryStatus').textContent = 'Personal library built from the ledger.';
+}
+function defaultSystemLibraryText(){ return library.map(x => x.title + '\nKeys: ' + x.keys + '\n' + x.body).join('\n\n---\n\n'); }
+function renderSystemLibrary(){
+  const text = localStorage.getItem('seraphiym_system_library') || defaultSystemLibraryText();
+  $('systemLibraryText').value = text;
+  $('libraryList').innerHTML = text.split(/\n\s*---\s*\n/).map(part => '<div class="block">' + escapeHtml(part.trim()).replace(/\n/g,'<br>') + '</div>').join('');
+}
+function renderLibraryAccess(){
+  const admin = adminModeOn();
+  $('systemLibraryCard').style.display = admin ? 'block' : 'none';
+  if(admin) renderSystemLibrary();
+  renderPersonalLibrary();
+}
+$('personalSourceSearch').addEventListener('input', renderPersonalLibrary);
+$('newPersonalSource').addEventListener('click', () => { currentPersonalSourceId=''; $('personalSourceTitle').value=''; $('personalSourceTags').value=''; $('personalSourceText').value=''; $('personalLibraryStatus').textContent='New source ready.'; });
+$('savePersonalSource').addEventListener('click', () => { const title = $('personalSourceTitle').value.trim(); const text = $('personalSourceText').value.trim(); if(!title || !text){ $('personalLibraryStatus').textContent='Add a title and source text first.'; return; } const id = currentPersonalSourceId || 'source-' + Date.now().toString(36); upsertPersonalSource({id:id, title:title, tags:$('personalSourceTags').value.trim(), text:text}); currentPersonalSourceId=id; $('personalLibraryStatus').textContent='Source saved: ' + title; });
+$('deletePersonalSource').addEventListener('click', () => { if(!currentPersonalSourceId){ $('personalLibraryStatus').textContent='Open a source first.'; return; } savePersonalSources(loadPersonalSources().filter(s => s.id !== currentPersonalSourceId)); currentPersonalSourceId=''; $('personalSourceTitle').value=''; $('personalSourceTags').value=''; $('personalSourceText').value=''; $('personalLibraryStatus').textContent='Source deleted.'; });
+$('buildPersonalLibrary').addEventListener('click', buildPersonalLibraryFromLedger);
+$('saveSystemLibrary').addEventListener('click', () => { localStorage.setItem('seraphiym_system_library', $('systemLibraryText').value); renderSystemLibrary(); $('systemLibraryStatus').textContent='System sources saved for Bryar.'; });
+$('resetSystemLibrary').addEventListener('click', () => { localStorage.removeItem('seraphiym_system_library'); renderSystemLibrary(); $('systemLibraryStatus').textContent='System sources reset.'; });
+['requestAdminMode','turnOffAdminMode'].forEach(id => { const el = $(id); if(el) el.addEventListener('click', () => setTimeout(renderLibraryAccess, 0)); });
+renderLibraryAccess();
 
 renderLibrary();
 buildBeat();
