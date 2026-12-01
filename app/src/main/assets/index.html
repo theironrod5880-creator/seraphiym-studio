@@ -1875,9 +1875,9 @@ async function makeRingtoneBlob(){
   const seconds = Math.max(5, Math.min(30, Number($('ringtoneSeconds').value) || 12));
   if($('ringtoneSource').value === 'song'){
     if(!songBuffer){ $('ringtoneStatus').textContent = 'Load a song in Song Studio first.'; return null; }
-    const start = Math.max(0, Number($('trimStart').value) || 0);
+    const seg = songSegment(); const start = Math.max(0, seg.start || 0);
     const rate = songBuffer.sampleRate;
-    const len = Math.min(songBuffer.length - Math.floor(start*rate), Math.floor(seconds*rate));
+    const available = Math.max(0, Math.min(songBuffer.duration - start, seg.dur || seconds)); const len = Math.floor(Math.min(seconds, available) * rate); if(len <= 0){ $('ringtoneStatus').textContent = 'Choose a song trim with sound in it first.'; return null; }
     const ctx = new OfflineAudioContext(1, len, rate);
     const out = ctx.createBuffer(1, len, rate); const od = out.getChannelData(0);
     const startSample = Math.floor(start*rate);
@@ -1897,7 +1897,7 @@ $('saveRingtone').addEventListener('click', async () => {
   const name = $('ringtoneName').value.trim() || 'Seraphiym Ringtone';
   if(window.AndroidRingtone && AndroidRingtone.setRingtone){
     const reader = new FileReader();
-    reader.onload = () => { AndroidRingtone.setRingtone(name, String(reader.result).split(',')[1]); $('ringtoneStatus').textContent = 'Ringtone sent to the phone. If Android asks, allow modify system settings.'; };
+    reader.onload = () => { const result = AndroidRingtone.setRingtone(name, String(reader.result).split(',')[1]); $('ringtoneStatus').textContent = result === 'set' ? 'Ringtone set on the phone.' : result === 'permission' ? 'Ringtone saved. Allow modify system settings, then tap Save / set ringtone again.' : 'Ringtone failed: ' + result; };
     reader.readAsDataURL(ringtoneBlob);
   }else{ saveBlobFile(name.replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '.wav', ringtoneBlob); $('ringtoneStatus').textContent = 'Ringtone saved to Downloads.'; }
 });

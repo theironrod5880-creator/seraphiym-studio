@@ -79,36 +79,45 @@ public class MainActivity extends Activity {
 
     public class RingtoneBridge {
         @JavascriptInterface
-        public void setRingtone(String name, String b64) {
+        public String setRingtone(String name, String b64) {
             try {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
                 String safeName = (name == null || name.trim().isEmpty()) ? "Seraphiym Ringtone" : name.trim();
                 ContentValues cv = new ContentValues();
-                cv.put(MediaStore.Audio.Media.DISPLAY_NAME, safeName);
+                cv.put(MediaStore.Audio.Media.DISPLAY_NAME, safeName + ".wav");
                 cv.put(MediaStore.Audio.Media.TITLE, safeName);
                 cv.put(MediaStore.Audio.Media.MIME_TYPE, "audio/wav");
                 cv.put(MediaStore.Audio.Media.RELATIVE_PATH, Environment.DIRECTORY_RINGTONES);
                 cv.put(MediaStore.Audio.Media.IS_RINGTONE, true);
                 cv.put(MediaStore.Audio.Media.IS_NOTIFICATION, false);
                 cv.put(MediaStore.Audio.Media.IS_ALARM, false);
+                if (Build.VERSION.SDK_INT >= 29) cv.put(MediaStore.Audio.Media.IS_PENDING, 1);
                 Uri uri = getContentResolver().insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cv);
                 if (uri == null) throw new IllegalStateException("Ringtone entry could not be created");
                 try (OutputStream os = getContentResolver().openOutputStream(uri)) {
                     if (os == null) throw new IllegalStateException("Ringtone file could not be opened");
                     os.write(data);
                 }
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.Audio.Media.IS_PENDING, 0);
+                    getContentResolver().update(uri, done, null, null);
+                }
                 if (Build.VERSION.SDK_INT < 23 || Settings.System.canWrite(MainActivity.this)) {
                     RingtoneManager.setActualDefaultRingtoneUri(MainActivity.this, RingtoneManager.TYPE_RINGTONE, uri);
                     runOnUiThread(() -> Toast.makeText(MainActivity.this, "Ringtone set: " + safeName, Toast.LENGTH_LONG).show());
+                    return "set";
                 } else {
                     runOnUiThread(() -> {
                         Toast.makeText(MainActivity.this, "Ringtone saved. Allow modify system settings to set it.", Toast.LENGTH_LONG).show();
                         Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName()));
                         startActivity(intent);
                     });
+                    return "permission";
                 }
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "Ringtone failed: " + safe(e.getMessage()), Toast.LENGTH_LONG).show());
+                return "error: " + safe(e.getMessage());
             }
         }
     }
