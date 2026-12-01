@@ -267,6 +267,12 @@
   #accountMenu{display:none;position:fixed;top:92px;right:12px;width:min(320px,92vw);z-index:85;background:rgba(12,8,28,.98);border:1px solid var(--line);border-radius:22px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
   body.account-open #accountMenu{display:block}
   .account-menu-actions{display:grid;gap:8px;margin-top:10px}
+
+  #controlCenter{display:none!important;top:92px;bottom:auto!important;max-height:72vh;overflow:auto;z-index:90}
+  body.controls-open #controlCenter{display:block!important}
+  body.controls-open #controlCenter .control-layer{display:none}
+  body.controls-open #controlCenter .control-layer.active{display:block}
+  .controls-open-btn{width:100%;margin:10px 0;border-radius:16px}
 </style>
 </head>
 <body>
@@ -286,7 +292,7 @@
 
 <section id="topTabsPanel" aria-label="Top right tabs">
   <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tabs</h3><button id="topTabsClose">Close</button></div>
-  <div id="topTabsList"></div><div id="topTabsActions" class="top-tabs-actions"></div>
+  <button id="controlsOpenBtn" class="primary controls-open-btn">Controls: Bryar · Player · Actions</button><div id="topTabsList"></div><div id="topTabsActions" class="top-tabs-actions"></div>
 </section>
 <section id="controlCenter" aria-label="Control center">
   <div class="control-handle"><button id="controlToggle">Controls ▾</button><div class="control-tabs"><button data-control-layer="bryar" class="active">Bryar</button><button data-control-layer="player">Player</button><button data-control-layer="actions">Actions</button></div></div>
@@ -970,7 +976,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.7</p>
+        <p>Seraphiym Studio 4.8</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1775,12 +1781,13 @@ addToolboxTiles(); renderMultiProjects(); try{ drawMultiPreview(); }catch(e){}
 
 
 function openControlLayer(name){
+  document.body.classList.add('controls-open');
   document.body.classList.add('control-open');
   document.querySelectorAll('[data-control-layer]').forEach(btn => btn.classList.toggle('active', btn.dataset.controlLayer === name));
   document.querySelectorAll('.control-layer').forEach(layer => layer.classList.toggle('active', layer.id === 'layer-' + name));
   $('controlToggle').textContent = 'Controls ▴';
 }
-function closeControlCenter(){ document.body.classList.remove('control-open'); $('controlToggle').textContent = 'Controls ▾'; }
+function closeControlCenter(){ document.body.classList.remove('control-open'); document.body.classList.remove('controls-open'); $('controlToggle').textContent = 'Controls ▾'; }
 $('controlToggle').addEventListener('click', () => { if(document.body.classList.contains('control-open')) closeControlCenter(); else openControlLayer(document.querySelector('[data-control-layer].active')?.dataset.controlLayer || 'bryar'); });
 document.querySelectorAll('[data-control-layer]').forEach(btn => btn.addEventListener('click', () => openControlLayer(btn.dataset.controlLayer)));
 $('controlPlay').addEventListener('click', () => { openControlLayer('player'); playerPlay(); });
@@ -3067,6 +3074,7 @@ function renderTopTabs(){
   $('topTabsList').innerHTML = Object.keys(actionGroups).map(g => '<div class="top-tabs-group"><h4>' + g + '</h4><div class="top-tabs-grid">' + actionGroups[g].map(item => '<button data-top-tab="' + item[1] + '"><span>' + (icons[item[1]] || '•') + '</span><br>' + item[0] + '</button>').join('') + '</div></div>').join('');
   document.querySelectorAll('[data-top-tab]').forEach(btn => btn.addEventListener('click', () => { const tab = btn.dataset.topTab; openTab(tab); const actions = toolboxTiles[tab] || [['Guide','bryarInput']]; $('topTabsActions').innerHTML = actions.map(a => '<button data-top-action="' + a[1] + '">' + a[0] + '</button>').join(''); document.querySelectorAll('[data-top-action]').forEach(ab => ab.addEventListener('click', () => { const el = $(ab.dataset.topAction); if(el){ highlightBryarSteps([ab.dataset.topAction]); if(el.focus) el.focus(); } document.body.classList.remove('top-tabs-open'); })); }));
 }
+if($('controlsOpenBtn')) $('controlsOpenBtn').addEventListener('click', () => { document.body.classList.remove('top-tabs-open'); openControlLayer('bryar'); });
 if($('hamburgerBtn')) $('hamburgerBtn').addEventListener('click', () => { renderTopTabs(); document.body.classList.toggle('top-tabs-open'); });
 if($('topTabsClose')) $('topTabsClose').addEventListener('click', () => document.body.classList.remove('top-tabs-open'));
 if($('topMoreTabs')) $('topMoreTabs').addEventListener('click', () => { renderTopTabs(); document.body.classList.add('top-tabs-open'); });
