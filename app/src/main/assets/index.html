@@ -184,6 +184,12 @@
   body.style-calm .tab .card{background:#17142c!important}
   body.tiles-simple .toolbox-tile{background:#241f45!important;height:96px}
   body.control-always-open .control-layer.active{display:block}
+
+  nav button[data-tab="shortcuts"]::before{content:'🔗'}
+  .shortcut-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .shortcut-card{border-radius:20px;padding:13px;border:1px solid var(--line);min-height:150px;display:flex;flex-direction:column;gap:8px}
+  .shortcut-card:nth-child(4n+1){background:linear-gradient(145deg,#312e81,#7c3aed)} .shortcut-card:nth-child(4n+2){background:linear-gradient(145deg,#065f46,#2563eb)} .shortcut-card:nth-child(4n+3){background:linear-gradient(145deg,#7c2d12,#dc2626)} .shortcut-card:nth-child(4n+4){background:linear-gradient(145deg,#0e7490,#7c3aed)}
+  .shortcut-card .row{margin-top:auto}
 </style>
 </head>
 <body>
@@ -245,6 +251,7 @@
   <button data-tab="library">Library</button>
   <button data-tab="ebooks">Ebooks</button>
   <button data-tab="browser">Browser</button>
+  <button data-tab="shortcuts">Shortcuts</button>
   <button data-tab="plans">Plans</button>
   <button data-tab="multi">Multi</button>
   <button data-tab="settings">Settings</button>
@@ -699,6 +706,26 @@
     </div>
   </section>
 
+  <section class="tab" id="tab-shortcuts">
+    <div class="card ai-panel"><h3>Bryar AI Shortcuts</h3><p class="small">Save websites and project resource links for quick actions.</p><div class="row"><button data-ai-action="guide" data-ai-context="shortcuts">Guide me</button><button data-ai-action="process" data-ai-context="shortcuts">Process this</button><button data-ai-action="improve" data-ai-context="shortcuts">Improve</button><button data-ai-action="next" data-ai-context="shortcuts">Next step</button></div><p class="small ai-context-note" id="aiNote-shortcuts">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="card">
+      <h2>Shortcuts</h2>
+      <label for="shortcutName">Shortcut name</label>
+      <input id="shortcutName" placeholder="Project resource name">
+      <label for="shortcutUrl">Website or link</label>
+      <input id="shortcutUrl" placeholder="https://example.com">
+      <label for="shortcutCategory">Category</label>
+      <select id="shortcutCategory"><option>Project</option><option>Website</option><option>Study</option><option>Music</option><option>Video</option><option>Business</option><option>Other</option></select>
+      <label for="shortcutNote">Quick action note</label>
+      <input id="shortcutNote" placeholder="What this link is for">
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveShortcut">Save shortcut</button><button id="addPresetShortcuts">Add project presets</button><button id="exportShortcuts">Export shortcuts</button></div>
+      <p id="shortcutStatus" class="small">Saved shortcuts stay on this device.</p>
+      <label for="shortcutSearch">Search shortcuts</label>
+      <input id="shortcutSearch" placeholder="Search name, link, or category">
+      <div id="shortcutList" class="shortcut-grid" style="margin-top:12px"></div>
+    </div>
+  </section>
+
   <section class="tab" id="tab-plans">
     <div class="card ai-panel"><h3>Bryar AI Setup Guide</h3><p class="small">Bryar can guide plans and server setup so the public app stays simple and key-safe.</p><div class="row"><button data-ai-action="guide" data-ai-context="plans">Guide me</button><button data-ai-action="process" data-ai-context="plans">Process this</button><button data-ai-action="improve" data-ai-context="plans">Improve</button><button data-ai-action="next" data-ai-context="plans">Next step</button></div><p class="small ai-context-note" id="aiNote-plans">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
@@ -1140,9 +1167,10 @@ const aiGuides = {
   browser:'Search guide: give Bryar the question, not just the site. Bryar frames the search and the summary in harmony with biblical principles.',
   ebooks:'Ebook guide: import EPUB, TXT, MD, or HTML, read in the reader, edit the document text, format the preview, then export EPUB, HTML, or TXT.',
   multi:'Multi guide: load music, video, and text, choose which parts to use, combine them, preview, play, and export the package.',
+  shortcuts:'Shortcuts guide: save project websites and links, then open them in Browser, copy them, add them to Library, or delete them.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',multi:'Multi Studio',settings:'Settings'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',shortcuts:'Shortcuts',plans:'Plans',multi:'Multi Studio',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -1515,6 +1543,7 @@ const toolboxTiles = {
   library:[['Sources','personalSourceSearch'],['Build','buildPersonalLibrary'],['Import','pullWebSource'],['Storage','scanStorageMaterials']],
   ebooks:[['Import','ebookFile'],['Read','readerText'],['Edit','docText'],['Export','exportEpub']],
   browser:[['Search','browserSearch'],['AI Mode','browserAiMode'],['Go','browserGo'],['Shortcuts','browserSearch']],
+  shortcuts:[['Save','saveShortcut'],['Presets','addPresetShortcuts'],['Search','shortcutSearch'],['Export','exportShortcuts']],
   plans:[['Plan','planSelect'],['Server','serverUrl'],['Usage','usageText'],['Account','settingsAccountName']],
   settings:[['Wallpaper','chooseWallpaperPhoto'],['Ringtone','ringtoneName'],['Admin','requestAdminMode'],['Account','settingsAccountName']],
   multi:[['Music','multiLoadMusic'],['Video','multiLoadVideo'],['Text','multiText'],['Combine','multiCombine']]
@@ -1574,7 +1603,7 @@ $('controlStop').addEventListener('click', () => { playerStopAll(); openControlL
 const actionGroups = {
   create:[['Song','song'],['Beat','studio'],['Multi','multi'],['Visuals','visuals']],
   media:[['Video','video'],['Picture','picture'],['Explore','explore'],['Profile','profile']],
-  study:[['Library','library'],['Ebooks','ebooks'],['Vaults','vaults'],['Browser','browser']],
+  study:[['Library','library'],['Ebooks','ebooks'],['Vaults','vaults'],['Browser','browser'],['Shortcuts','shortcuts']],
   system:[['Home','home'],['Plans','plans'],['Settings','settings']]
 };
 let activeActionGroup = 'create';
@@ -1615,6 +1644,31 @@ $('actionPanelClose').addEventListener('click', () => document.body.classList.re
 $('saveLayoutOptions').addEventListener('click', saveLayoutOptionsFromForm);
 $('resetLayoutOptions').addEventListener('click', () => { localStorage.removeItem('seraphiym_layout_options'); applyLayoutOptions(); $('layoutOptionsStatus').textContent = 'Layout options reset.'; });
 renderActionGroup('create'); applyLayoutOptions();
+
+
+const presetShortcuts = [
+  {name:'Seraphiym GitHub', url:'https://github.com/theironrod5880-creator/seraphiym-studio', category:'Project', note:'App repository and commits'},
+  {name:'5,880 Concepts site', url:'https://theironrod5880-creator.github.io/5880-concepts-website-/', category:'Business', note:'Business website'},
+  {name:'JW.org', url:'https://www.jw.org', category:'Study', note:'Bible study source'},
+  {name:'Suno', url:'https://suno.com', category:'Music', note:'Song creation and library'}
+];
+function loadShortcuts(){ try{ return JSON.parse(localStorage.getItem('seraphiym_shortcuts') || '[]'); }catch(e){ return []; } }
+function saveShortcuts(list){ localStorage.setItem('seraphiym_shortcuts', JSON.stringify(list)); }
+function openShortcut(url){ openTab('browser'); const u = normalizeUrl(url); $('browserUrl').value = u; $('browserFrame').src = u; }
+function renderShortcuts(){
+  const q = ($('shortcutSearch').value || '').toLowerCase();
+  const list = loadShortcuts().filter(s => !q || (s.name + ' ' + s.url + ' ' + s.category + ' ' + s.note).toLowerCase().includes(q));
+  $('shortcutList').innerHTML = list.map(s => '<div class="shortcut-card"><strong>' + escapeHtml(s.name) + '</strong><span class="small">' + escapeHtml(s.category) + '</span><span class="small">' + escapeHtml(s.note || s.url) + '</span><div class="row"><button data-shortcut-open="' + s.id + '">Open</button><button data-shortcut-copy="' + s.id + '">Copy</button><button data-shortcut-library="' + s.id + '">Library</button><button data-shortcut-delete="' + s.id + '">Delete</button></div></div>').join('') || '<p class="small">No shortcuts saved yet.</p>';
+  document.querySelectorAll('[data-shortcut-open]').forEach(btn => btn.addEventListener('click', () => { const s = loadShortcuts().find(x => x.id === btn.dataset.shortcutOpen); if(s) openShortcut(s.url); }));
+  document.querySelectorAll('[data-shortcut-copy]').forEach(btn => btn.addEventListener('click', async () => { const s = loadShortcuts().find(x => x.id === btn.dataset.shortcutCopy); if(s){ try{ await navigator.clipboard.writeText(s.url); }catch(e){} $('shortcutStatus').textContent = 'Shortcut link copied.'; } }));
+  document.querySelectorAll('[data-shortcut-library]').forEach(btn => btn.addEventListener('click', () => { const s = loadShortcuts().find(x => x.id === btn.dataset.shortcutLibrary); if(s && typeof savePersonalSource === 'function'){ savePersonalSource({title:s.name, type:'Website shortcut', body:s.url + '\n' + (s.note || ''), url:s.url}); $('shortcutStatus').textContent = 'Shortcut added to Library.'; } }));
+  document.querySelectorAll('[data-shortcut-delete]').forEach(btn => btn.addEventListener('click', () => { saveShortcuts(loadShortcuts().filter(x => x.id !== btn.dataset.shortcutDelete)); renderShortcuts(); $('shortcutStatus').textContent = 'Shortcut deleted.'; }));
+}
+$('saveShortcut').addEventListener('click', () => { const name = $('shortcutName').value.trim(); const url = normalizeUrl($('shortcutUrl').value); if(!name || !url){ $('shortcutStatus').textContent = 'Add a name and a link first.'; return; } const list = loadShortcuts(); list.unshift({id:'sc-' + Date.now().toString(36), name:name, url:url, category:$('shortcutCategory').value, note:$('shortcutNote').value.trim()}); saveShortcuts(list); renderShortcuts(); $('shortcutStatus').textContent = 'Shortcut saved.'; });
+$('addPresetShortcuts').addEventListener('click', () => { const list = loadShortcuts(); presetShortcuts.forEach(p => { if(!list.some(s => s.url === p.url)) list.push({id:'sc-' + Math.random().toString(36).slice(2,8), name:p.name, url:p.url, category:p.category, note:p.note}); }); saveShortcuts(list); renderShortcuts(); $('shortcutStatus').textContent = 'Project presets added.'; });
+$('exportShortcuts').addEventListener('click', () => { saveTextFile('seraphiym-shortcuts.json', JSON.stringify(loadShortcuts(), null, 2)); $('shortcutStatus').textContent = 'Shortcuts exported.'; });
+$('shortcutSearch').addEventListener('input', renderShortcuts);
+renderShortcuts();
 
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
