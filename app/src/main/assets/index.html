@@ -203,6 +203,21 @@
   body.bryar-style-split #controlCenter{max-height:46vh}
   body.bryar-style-split main{padding-bottom:48vh}
   body.bryar-style-window #layer-bryar .bryar-search{display:none}
+
+  .home-functions{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 14px;scrollbar-width:none}.home-functions::-webkit-scrollbar{display:none}
+  .home-function{min-width:168px;height:150px;border-radius:22px;border:1px solid var(--line);text-align:left;color:#fff;font-size:19px;font-weight:850;padding:14px;display:flex;flex-direction:column;justify-content:space-between}
+  .home-function small{font-size:12px;font-weight:600;opacity:.92}
+  .hf-a{background:linear-gradient(140deg,#581c87,#be185d)} .hf-b{background:linear-gradient(140deg,#065f46,#2563eb)} .hf-c{background:linear-gradient(140deg,#7c2d12,#dc2626)} .hf-d{background:linear-gradient(140deg,#0e7490,#7c3aed)} .hf-e{background:linear-gradient(140deg,#b45309,#16a34a)}
+  #actionPanel{background:#34363b;border-radius:28px;padding:10px 8px;max-height:72vh;box-shadow:0 18px 44px rgba(0,0,0,.55)}
+  .chrome-menu-top{display:flex;gap:10px;justify-content:space-between;padding:2px 6px 10px;border-bottom:1px solid rgba(255,255,255,.12)}
+  .chrome-menu-top button{width:52px;height:52px;border-radius:999px;background:#202124;color:#fff;font-size:22px;border:0}
+  .chrome-menu-section{padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.12)}
+  .chrome-menu-section h4{margin:4px 8px 6px;color:#d8d8d8;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .action-subtabs{display:block;margin:0}
+  .action-subtabs button{display:flex;width:100%;gap:14px;align-items:center;background:transparent;border:0;color:#fff;text-align:left;padding:13px 10px;font-size:17px;border-radius:14px}
+  .action-subtabs button.active{background:#4a4d52;color:#fff}
+  .action-actions{display:flex;gap:8px;flex-wrap:wrap;padding:8px}
+  .action-groups button{font-size:15px}
 </style>
 </head>
 <body>
@@ -246,10 +261,11 @@
 
 <section id="actionTabset" aria-label="Action tabs">
   <div id="actionPanel">
-    <div class="row" style="justify-content:space-between"><strong id="actionPanelTitle">Create</strong><button id="actionPanelClose">Close</button></div>
-    <div class="action-subtabs" id="actionSubtabs"></div>
+    <div class="chrome-menu-top"><button id="chromeMenuBack" aria-label="Home">←</button><button id="chromeMenuBryar" aria-label="Bryar">B</button><button id="chromeMenuStar" aria-label="Shortcuts">☆</button><button id="chromeMenuPlayer" aria-label="Player">▶</button><button id="actionPanelClose" aria-label="Close">↻</button></div>
+    <div id="actionMenuList"></div>
     <div class="action-actions" id="actionActions"></div>
   </div>
+
   <div class="action-groups"><button data-action-group="create">Create</button><button data-action-group="media">Media</button><button data-action-group="study">Study</button><button data-action-group="system">System</button></div>
 </section>
 
@@ -283,6 +299,20 @@
 
   <section class="tab active" id="tab-home">
     <div class="home-brand"><div class="home-logo">SERAPHIYM</div><div class="row"><button class="home-round" data-open="plans" aria-label="Plans">🔔</button><button class="home-round" data-open="settings" aria-label="Settings">◉</button></div></div>
+    <div class="home-functions" aria-label="Main app functions">
+      <button class="home-function hf-a" data-open="bryar"><span>Bryar</span><small>Ask and route</small></button>
+      <button class="home-function hf-b" data-open="song"><span>Song</span><small>Write and remix</small></button>
+      <button class="home-function hf-c" data-open="studio"><span>Beat</span><small>Make rhythm</small></button>
+      <button class="home-function hf-d" data-open="video"><span>Video</span><small>Record and edit</small></button>
+      <button class="home-function hf-e" data-open="visuals"><span>Visuals</span><small>Images and clips</small></button>
+      <button class="home-function hf-a" data-open="multi"><span>Multi</span><small>Combine projects</small></button>
+      <button class="home-function hf-b" data-open="library"><span>Library</span><small>Sources and study</small></button>
+      <button class="home-function hf-c" data-open="ebooks"><span>Ebooks</span><small>Read and edit</small></button>
+      <button class="home-function hf-d" data-open="browser"><span>Browser</span><small>Search the web</small></button>
+      <button class="home-function hf-e" data-open="shortcuts"><span>Shortcuts</span><small>Saved links</small></button>
+      <button class="home-function hf-a" data-open="vaults"><span>Vaults</span><small>File blocks</small></button>
+      <button class="home-function hf-b" data-open="settings"><span>Settings</span><small>Styles and options</small></button>
+    </div>
     <div class="home-promo"><div><h3>Make your sound every day.</h3><p>Open Bryar studio tools, stems, visuals, ebooks, and more.</p></div><button data-open="plans">Upgrade</button></div>
     <div class="daily-head"><h2>Make a song every day</h2><div class="streak-pill">🔥 <span id="dailyStreak">0</span></div></div>
     <div class="daily-row">
@@ -1636,7 +1666,7 @@ const actionGroups = {
   system:[['Home','home'],['Bryar','bryar'],['Plans','plans'],['Settings','settings']]
 };
 let activeActionGroup = 'create';
-function loadLayoutOptions(){ try{ return Object.assign({nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}, JSON.parse(localStorage.getItem('seraphiym_layout_options') || '{}')); }catch(e){ return {nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}; } }
+function loadLayoutOptions(){ try{ return Object.assign({nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}, JSON.parse(localStorage.getItem('seraphiym_layout_options') || '{}')); }catch(e){ return {nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}; } }
 function applyLayoutOptions(){
   const o = loadLayoutOptions();
   document.body.classList.toggle('nav-action', o.nav === 'action');
@@ -1660,8 +1690,8 @@ function saveLayoutOptionsFromForm(){
 function renderActionGroup(group){
   activeActionGroup = group;
   document.querySelectorAll('[data-action-group]').forEach(btn => btn.classList.toggle('active', btn.dataset.actionGroup === group));
-  $('actionPanelTitle').textContent = group.charAt(0).toUpperCase() + group.slice(1);
-  $('actionSubtabs').innerHTML = actionGroups[group].map(item => '<button data-action-tab="' + item[1] + '">' + item[0] + '</button>').join('');
+  const icons = {home:'⌂',bryar:'B',song:'♪',studio:'♩',video:'▣',visuals:'✦',picture:'▧',multi:'✚',library:'☰',ebooks:'▤',vaults:'▦',browser:'◎',shortcuts:'☆',explore:'⌕',profile:'◉',plans:'◆',settings:'⚙'};
+  $('actionMenuList').innerHTML = Object.keys(actionGroups).map(g => '<div class="chrome-menu-section"><h4>' + g + '</h4><div class="action-subtabs">' + actionGroups[g].map(item => '<button data-action-tab="' + item[1] + '"><span>' + (icons[item[1]] || '•') + '</span><span>' + item[0] + '</span></button>').join('') + '</div></div>').join('');
   $('actionActions').innerHTML = '';
   document.querySelectorAll('[data-action-tab]').forEach(btn => btn.addEventListener('click', () => renderActionTab(btn.dataset.actionTab)));
 }
@@ -1674,6 +1704,10 @@ function renderActionTab(tab){
 }
 document.querySelectorAll('[data-action-group]').forEach(btn => btn.addEventListener('click', () => { renderActionGroup(btn.dataset.actionGroup); document.body.classList.add('action-panel-open'); }));
 $('actionPanelClose').addEventListener('click', () => document.body.classList.remove('action-panel-open'));
+$('chromeMenuBack').addEventListener('click', () => { openTab('home'); document.body.classList.remove('action-panel-open'); });
+$('chromeMenuBryar').addEventListener('click', () => { openTab('bryar'); document.body.classList.remove('action-panel-open'); });
+$('chromeMenuStar').addEventListener('click', () => { openTab('shortcuts'); document.body.classList.remove('action-panel-open'); });
+$('chromeMenuPlayer').addEventListener('click', () => { openControlLayer('player'); document.body.classList.remove('action-panel-open'); });
 $('saveLayoutOptions').addEventListener('click', saveLayoutOptionsFromForm);
 $('resetLayoutOptions').addEventListener('click', () => { localStorage.removeItem('seraphiym_layout_options'); applyLayoutOptions(); $('layoutOptionsStatus').textContent = 'Layout options reset.'; });
 renderActionGroup('create'); applyLayoutOptions();
