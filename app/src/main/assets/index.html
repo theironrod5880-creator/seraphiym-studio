@@ -226,6 +226,10 @@
   .ai-panel p.small{display:none}
   .card{border-radius:22px}
   .home-feed-body p.small{display:none}
+
+  .home-function{background-size:cover;background-position:center;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+  #adminTileEditor{display:none}
+  body.admin-on #adminTileEditor{display:block}
 </style>
 </head>
 <body>
@@ -894,7 +898,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.1</p>
+        <p>Seraphiym Studio 4.2</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -916,6 +920,25 @@
       <label for="wallpaperFile">Upload wallpaper picture</label>
       <input id="wallpaperFile" type="file" accept="image/*">
       <p id="wallpaperStatus" class="small"></p>
+    </div>
+    <div class="card" id="adminTileEditor">
+      <h3>Admin icon tabs</h3>
+      <p class="small">Admin only. Edit the scrolling Home icon tabs, their pictures, and templates.</p>
+      <label for="tileSelect">Icon tab</label>
+      <select id="tileSelect"></select>
+      <label for="tileLabel">Tab name</label>
+      <input id="tileLabel" placeholder="Tab name">
+      <label for="tileSub">Small text</label>
+      <input id="tileSub" placeholder="What it does">
+      <label for="tileTarget">Opens</label>
+      <select id="tileTarget"><option value="bryar">Bryar</option><option value="song">Song</option><option value="studio">Beat Studio</option><option value="video">Video</option><option value="visuals">Visuals</option><option value="picture">Picture</option><option value="multi">Multi</option><option value="library">Library</option><option value="ebooks">Ebooks</option><option value="browser">Browser</option><option value="shortcuts">Shortcuts</option><option value="vaults">Vaults</option><option value="explore">Explore</option><option value="profile">Profile</option><option value="plans">Plans</option><option value="settings">Settings</option></select>
+      <label for="tileTemplate">Template</label>
+      <select id="tileTemplate"><option value="hf-a">Purple pink</option><option value="hf-b">Green blue</option><option value="hf-c">Red orange</option><option value="hf-d">Blue purple</option><option value="hf-e">Gold green</option></select>
+      <label for="tilePicture">Tab picture</label>
+      <input id="tilePicture" type="file" accept="image/*">
+      <div class="row" style="margin-top:10px"><button id="usePictureForTile">Use Picture editor image</button><button id="clearTilePicture">Remove picture</button></div>
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveTile">Save tab</button><button id="addTile">Add tab</button><button id="removeTile">Remove tab</button><button id="resetTiles">Reset tabs</button></div>
+      <p id="tileEditorStatus" class="small">Admin tile changes save on this device.</p>
     </div>
     <div class="card">
       <h3>Layout and style options</h3>
@@ -1767,6 +1790,65 @@ function setSettingsPanel(name){
 $('settingsMainTab').addEventListener('click', () => setSettingsPanel('main'));
 $('settingsAboutTab').addEventListener('click', () => setSettingsPanel('about'));
 
+
+const defaultHomeTiles = [
+  {id:'bryar',label:'Bryar',sub:'Ask and route',target:'bryar',template:'hf-a',image:''},
+  {id:'song',label:'Song',sub:'Write and remix',target:'song',template:'hf-b',image:''},
+  {id:'studio',label:'Beat',sub:'Make rhythm',target:'studio',template:'hf-c',image:''},
+  {id:'video',label:'Video',sub:'Record and edit',target:'video',template:'hf-d',image:''},
+  {id:'visuals',label:'Visuals',sub:'Images and clips',target:'visuals',template:'hf-e',image:''},
+  {id:'multi',label:'Multi',sub:'Combine projects',target:'multi',template:'hf-a',image:''},
+  {id:'library',label:'Library',sub:'Sources and study',target:'library',template:'hf-b',image:''},
+  {id:'ebooks',label:'Ebooks',sub:'Read and edit',target:'ebooks',template:'hf-c',image:''},
+  {id:'browser',label:'Browser',sub:'Search the web',target:'browser',template:'hf-d',image:''},
+  {id:'shortcuts',label:'Shortcuts',sub:'Saved links',target:'shortcuts',template:'hf-e',image:''},
+  {id:'vaults',label:'Vaults',sub:'File blocks',target:'vaults',template:'hf-a',image:''},
+  {id:'settings',label:'Settings',sub:'Styles and options',target:'settings',template:'hf-b',image:''}
+];
+function loadHomeTiles(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_home_tiles') || 'null'); return Array.isArray(list) && list.length ? list : defaultHomeTiles.slice(); }catch(e){ return defaultHomeTiles.slice(); } }
+function saveHomeTiles(list){ localStorage.setItem('seraphiym_home_tiles', JSON.stringify(list)); }
+function renderHomeTiles(){
+  const box = document.querySelector('.home-functions'); if(!box) return;
+  const tiles = loadHomeTiles();
+  box.innerHTML = tiles.map(t => '<button class="home-function ' + (t.template || 'hf-a') + '" data-open="' + t.target + '"' + (t.image ? ' style="background-image:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.55)),url(' + t.image + ')"' : '') + '><span>' + escapeHtml(t.label) + '</span><small>' + escapeHtml(t.sub || '') + '</small></button>').join('');
+  box.querySelectorAll('[data-open]').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.open)));
+  renderTileEditor();
+}
+function renderTileEditor(){
+  if(!$('tileSelect')) return;
+  const tiles = loadHomeTiles(); const current = $('tileSelect').value;
+  $('tileSelect').innerHTML = tiles.map(t => '<option value="' + t.id + '">' + escapeHtml(t.label) + '</option>').join('');
+  if(tiles.some(t => t.id === current)) $('tileSelect').value = current;
+  fillTileEditor();
+}
+function fillTileEditor(){
+  if(!$('tileSelect')) return;
+  const t = loadHomeTiles().find(x => x.id === $('tileSelect').value) || loadHomeTiles()[0]; if(!t) return;
+  $('tileLabel').value = t.label || ''; $('tileSub').value = t.sub || ''; $('tileTarget').value = t.target || 'home'; $('tileTemplate').value = t.template || 'hf-a';
+}
+function updateTileFromEditor(addNew){
+  if(typeof adminModeOn === 'function' && !adminModeOn()){ $('tileEditorStatus').textContent = 'Admin mode only.'; return; }
+  const tiles = loadHomeTiles();
+  const data = {label:$('tileLabel').value.trim() || 'New tab', sub:$('tileSub').value.trim(), target:$('tileTarget').value, template:$('tileTemplate').value};
+  if(addNew){ tiles.push(Object.assign({id:'tile-' + Date.now().toString(36), image:''}, data)); }
+  else { const t = tiles.find(x => x.id === $('tileSelect').value); if(t) Object.assign(t, data); }
+  saveHomeTiles(tiles); renderHomeTiles(); $('tileEditorStatus').textContent = addNew ? 'Icon tab added.' : 'Icon tab saved.';
+}
+function setTileImage(dataUrl){
+  if(typeof adminModeOn === 'function' && !adminModeOn()){ $('tileEditorStatus').textContent = 'Admin mode only.'; return; }
+  const tiles = loadHomeTiles(); const t = tiles.find(x => x.id === $('tileSelect').value); if(!t) return;
+  t.image = dataUrl || ''; saveHomeTiles(tiles); renderHomeTiles(); $('tileEditorStatus').textContent = dataUrl ? 'Tab picture saved.' : 'Tab picture removed.';
+}
+$('tileSelect').addEventListener('change', fillTileEditor);
+$('saveTile').addEventListener('click', () => updateTileFromEditor(false));
+$('addTile').addEventListener('click', () => updateTileFromEditor(true));
+$('removeTile').addEventListener('click', () => { if(typeof adminModeOn === 'function' && !adminModeOn()) return; const tiles = loadHomeTiles().filter(x => x.id !== $('tileSelect').value); saveHomeTiles(tiles.length ? tiles : defaultHomeTiles.slice()); renderHomeTiles(); $('tileEditorStatus').textContent = 'Icon tab removed.'; });
+$('resetTiles').addEventListener('click', () => { if(typeof adminModeOn === 'function' && !adminModeOn()) return; localStorage.removeItem('seraphiym_home_tiles'); renderHomeTiles(); $('tileEditorStatus').textContent = 'Icon tabs reset.'; });
+$('clearTilePicture').addEventListener('click', () => setTileImage(''));
+$('usePictureForTile').addEventListener('click', () => { const c = $('pictureCanvas'); if(!c){ $('tileEditorStatus').textContent = 'Open Picture first.'; return; } setTileImage(c.toDataURL('image/jpeg', .82)); });
+$('tilePicture').addEventListener('change', () => { const f = $('tilePicture').files[0]; if(!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const scale = Math.min(1, 720 / img.width); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); setTileImage(c.toDataURL('image/jpeg', .82)); }; img.src = URL.createObjectURL(f); });
+renderHomeTiles();
+
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
 
@@ -2444,7 +2526,7 @@ function renderBasicAccount(){
 $('saveBasicAccount').addEventListener('click', () => { saveAccountSettings({name:$('settingsAccountName').value.trim() || 'Praise Jah Productions', email:$('settingsAccountEmail').value.trim(), publicProfile:$('settingsPublicProfile').checked, notifications:$('settingsNotifications').checked}); renderBasicAccount(); $('basicAccountStatus').textContent = 'Basic account settings saved.'; });
 function adminModeOn(){ return localStorage.getItem('seraphiym_admin_mode') === 'on'; }
 function renderAdminMode(){
-  const on = adminModeOn();
+  const on = adminModeOn(); document.body.classList.toggle('admin-on', on); if(typeof renderTileEditor === 'function') renderTileEditor();
   $('adminModeBadge').textContent = on ? 'Admin app mode on' : 'Standard app mode';
   $('adminSettingsPanel').style.display = on ? 'block' : 'none';
 }
