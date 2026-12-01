@@ -70,6 +70,7 @@
   <button data-tab="studio">Studio</button>
   <button data-tab="song">Song</button>
   <button data-tab="video">Video</button>
+  <button data-tab="visuals">Visuals</button>
   <button data-tab="picture">Picture</button>
   <button data-tab="vaults">Vaults</button>
   <button data-tab="library">Library</button>
@@ -701,6 +702,60 @@
       </div>
     </div>
   </section>
+  <section class="tab" id="tab-visuals">
+    <div class="card ai-panel"><h3>Bryar AI Visuals Guide</h3><p class="small">Bryar can guide the visual, process the prompt, improve the frame plan, and name the export step.</p><div class="row"><button data-ai-action="guide" data-ai-context="visuals">Guide me</button><button data-ai-action="process" data-ai-context="visuals">Process this</button><button data-ai-action="improve" data-ai-context="visuals">Improve</button><button data-ai-action="next" data-ai-context="visuals">Next step</button></div><p class="small ai-context-note" id="aiNote-visuals">Bryar is present here as host, guide, processor, and assistant.</p></div>
+    <div class="card">
+      <h2>Visuals</h2>
+      <div class="row">
+        <button id="visualImageMode">Image</button>
+        <button class="primary" id="visualVideoMode">Video</button>
+        <select id="visualSpeed" style="flex:1 1 130px;width:auto"><option value="fast">Fast</option><option value="quality">Quality</option></select>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="addVisualAudio">+ Audio</button>
+        <button id="addVisualCharacter">+ Character</button>
+      </div>
+      <input id="visualAudioFile" type="file" accept="audio/*" style="display:none">
+      <input id="visualCharacterFile" type="file" accept="image/*" capture="environment" style="display:none">
+      <p id="visualAudioStatus" class="small">Audio: use a loaded song or add audio here.</p>
+      <label for="visualCharacterName">Character name / description</label>
+      <input id="visualCharacterName" placeholder="Character name or description">
+      <img id="visualCharacterPreview" class="preview" alt="Character preview" style="display:none">
+      <div class="row" style="margin-top:10px">
+        <button id="addStartFrame">Start frame</button>
+        <button id="addEndFrame">End frame</button>
+      </div>
+      <input id="startFrameFile" type="file" accept="image/*" capture="environment" style="display:none">
+      <input id="endFrameFile" type="file" accept="image/*" capture="environment" style="display:none">
+      <div class="row">
+        <img id="startFramePreview" class="preview" alt="Start frame preview" style="display:none;flex:1 1 140px">
+        <img id="endFramePreview" class="preview" alt="End frame preview" style="display:none;flex:1 1 140px">
+      </div>
+      <label for="visualPrompt">Describe your video in detail</label>
+      <textarea id="visualPrompt" rows="4" placeholder="Describe your video in detail"></textarea>
+      <div class="row">
+        <button data-visual-chip="spotlight singer">spotlight singer</button>
+        <button data-visual-chip="coastal drive">coastal drive</button>
+        <button data-visual-chip="lantern road at dusk">lantern road</button>
+        <button data-visual-chip="muddy road sunrise">muddy road sunrise</button>
+        <button data-visual-chip="wheel of light turning">wheel of light</button>
+      </div>
+      <label for="visualTitle">Title on visual</label>
+      <input id="visualTitle" placeholder="Title on visual">
+      <h3>More options</h3>
+      <label><input id="visualLipSync" type="checkbox" style="width:auto"> Lip sync</label>
+      <label for="visualDuration">Duration: <span id="visualDurationText">10</span>s</label>
+      <input id="visualDuration" type="range" min="5" max="30" step="1" value="10">
+      <label for="visualAspect">Aspect ratio</label>
+      <select id="visualAspect"><option value="9:16">9:16</option><option value="16:9">16:9</option><option value="1:1">1:1</option></select>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="createVisual">Create</button>
+        <button id="previewVisual">Preview frame</button>
+      </div>
+      <canvas id="visualCanvas" width="540" height="960" style="margin-top:12px"></canvas>
+      <p id="visualStatus" class="small">Add frames, audio, a character, and a prompt, then Create.</p>
+    </div>
+  </section>
 </main>
 
 <script>
@@ -751,6 +806,7 @@ const aiGuides = {
   home:'Bryar host guide: choose the work — beat, song, video, picture, vault, study, search, or plans. I will stay with you in that part and process the next step.',
   studio:'Beat guide: pick a DJ mix or tap steps. Kick and Snare carry the drums, Banjo gives the lead bounce, Guitar gives the acoustic drive, Bass holds the floor.',
   song:'Song guide: title first, style second, lyrics third. Keep the opening announcement clean, then let the chorus carry the heart of the song.',
+  visuals:'Visuals guide: choose Image or Video, add audio and a character, set start and end frames, describe the visual, set lip sync, duration, and aspect ratio, then Create.',
   video:'Video guide: load the clip or picture, set the title, check the frame, then export the frame or prepare the full video step.',
   picture:'Picture guide: load the picture, set brightness and contrast, add words only where they help, then save the finished picture.',
   vaults:'Vault guide: write or speak the block, choose the vault and stamp, then file it. Sealed material stops before filing.',
@@ -759,7 +815,7 @@ const aiGuides = {
   ebooks:'Ebook guide: import EPUB, TXT, MD, or HTML, read in the reader, edit the document text, format the preview, then export EPUB, HTML, or TXT.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',plans:'Plans',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -1013,7 +1069,7 @@ async function askBryar(){
   const q = $('bryarInput').value.trim();
   if(!q) return;
   const t = q.toLowerCase();
-  const tabs = ['home','studio','song','video','picture','vaults','library','ebooks','browser','plans','settings'];
+  const tabs = ['home','studio','song','video','visuals','picture','vaults','library','ebooks','browser','plans','settings'];
   for(const name of tabs){
     if(t === name || t.includes('open ' + name) || t.includes('go to ' + name)){ openTab(name); setReply('Opened ' + name + '.'); $('bryarInput').value=''; return; }
   }
@@ -1907,6 +1963,111 @@ $('exportEpubTools').addEventListener('click', () => $('exportEpub').click());
 setEbookMode('read');
 
 renderEbooks(); renderDocPreview();
+
+
+let visualMode = 'video', visualStartImg = null, visualEndImg = null, visualCharacterImg = null, visualAudioBuffer = null;
+function setVisualMode(mode){ visualMode = mode; $('visualImageMode').classList.toggle('primary', mode === 'image'); $('visualVideoMode').classList.toggle('primary', mode === 'video'); $('visualStatus').textContent = mode === 'image' ? 'Image mode: Create exports a PNG visual.' : 'Video mode: Create exports a WebM visual.'; drawVisualFrame(0.5, 0); }
+$('visualImageMode').addEventListener('click', () => setVisualMode('image'));
+$('visualVideoMode').addEventListener('click', () => setVisualMode('video'));
+$('visualDuration').addEventListener('input', () => { $('visualDurationText').textContent = $('visualDuration').value; });
+document.querySelectorAll('[data-visual-chip]').forEach(btn => btn.addEventListener('click', () => { $('visualPrompt').value = btn.dataset.visualChip; drawVisualFrame(0.5,0); }));
+$('addVisualAudio').addEventListener('click', () => $('visualAudioFile').click());
+$('addVisualCharacter').addEventListener('click', () => $('visualCharacterFile').click());
+$('addStartFrame').addEventListener('click', () => $('startFrameFile').click());
+$('addEndFrame').addEventListener('click', () => $('endFrameFile').click());
+function loadVisualImage(input, previewId, setter){
+  const f = input.files[0]; if(!f) return;
+  const img = new Image();
+  img.onload = () => { setter(img); $(previewId).src = img.src; $(previewId).style.display = 'block'; drawVisualFrame(0.5,0); };
+  img.src = URL.createObjectURL(f);
+}
+$('startFrameFile').addEventListener('change', () => loadVisualImage($('startFrameFile'), 'startFramePreview', img => visualStartImg = img));
+$('endFrameFile').addEventListener('change', () => loadVisualImage($('endFrameFile'), 'endFramePreview', img => visualEndImg = img));
+$('visualCharacterFile').addEventListener('change', () => loadVisualImage($('visualCharacterFile'), 'visualCharacterPreview', img => visualCharacterImg = img));
+$('visualAudioFile').addEventListener('change', async () => {
+  const f = $('visualAudioFile').files[0]; if(!f) return;
+  try{ if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); visualAudioBuffer = await audioCtx.decodeAudioData(await f.arrayBuffer()); $('visualAudioStatus').textContent = 'Audio added: ' + f.name; }
+  catch(e){ $('visualAudioStatus').textContent = 'That audio could not be read here.'; }
+});
+function visualSize(){
+  const fast = $('visualSpeed').value === 'fast'; const aspect = $('visualAspect').value;
+  if(aspect === '16:9') return fast ? [960,540] : [1280,720];
+  if(aspect === '1:1') return fast ? [720,720] : [1080,1080];
+  return fast ? [540,960] : [720,1280];
+}
+function drawCover(ctx, img, w, h, scale, alpha){
+  if(!img) return;
+  ctx.save(); ctx.globalAlpha = alpha;
+  const s = Math.max(w / img.width, h / img.height) * scale;
+  const dw = img.width * s, dh = img.height * s;
+  ctx.drawImage(img, (w-dw)/2, (h-dh)/2, dw, dh);
+  ctx.restore();
+}
+function drawVisualFrame(t, amp){
+  const c = $('visualCanvas'); const [w,h] = visualSize(); c.width = w; c.height = h;
+  const ctx = c.getContext('2d'); const prompt = $('visualPrompt').value.toLowerCase();
+  const grad = ctx.createLinearGradient(0,0,w,h);
+  if(prompt.includes('coastal')){ grad.addColorStop(0,'#082f49'); grad.addColorStop(.55,'#0e7490'); grad.addColorStop(1,'#f59e0b'); }
+  else if(prompt.includes('spotlight')){ grad.addColorStop(0,'#090716'); grad.addColorStop(.55,'#3b0764'); grad.addColorStop(1,'#facc15'); }
+  else if(prompt.includes('muddy') || prompt.includes('road')){ grad.addColorStop(0,'#1c1203'); grad.addColorStop(.55,'#713f12'); grad.addColorStop(1,'#f59e0b'); }
+  else { grad.addColorStop(0,'#090716'); grad.addColorStop(.55,'#2a1b5e'); grad.addColorStop(1,'#0ea5e9'); }
+  ctx.fillStyle = grad; ctx.fillRect(0,0,w,h);
+  drawCover(ctx, visualStartImg, w, h, 1 + t*.06, 1 - t*.55);
+  drawCover(ctx, visualEndImg, w, h, 1.06 - t*.03, t);
+  if(prompt.includes('spotlight')){
+    const x = w * (.35 + .3*t); const spot = ctx.createRadialGradient(x,h*.28,10,x,h*.28,w*.75); spot.addColorStop(0,'rgba(255,240,180,.75)'); spot.addColorStop(1,'rgba(255,240,180,0)'); ctx.fillStyle = spot; ctx.fillRect(0,0,w,h);
+  }
+  if(prompt.includes('wheel')){
+    ctx.save(); ctx.translate(w/2,h*.38); ctx.rotate(t*Math.PI*2); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = Math.max(4,w*.008); ctx.beginPath(); ctx.arc(0,0,w*.22,0,Math.PI*2); ctx.stroke(); for(let i=0;i<8;i++){ ctx.rotate(Math.PI/4); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(w*.22,0); ctx.stroke(); } ctx.restore();
+  }
+  if(visualCharacterImg){
+    const cw = w*.46; const ch = cw * visualCharacterImg.height / visualCharacterImg.width; const x = (w-cw)/2; const y = h - ch - h*.12;
+    ctx.drawImage(visualCharacterImg, x, y, cw, ch);
+    if($('visualLipSync').checked){ const mouthH = 6 + amp*28; ctx.fillStyle = 'rgba(20,8,8,.82)'; ctx.beginPath(); ctx.ellipse(w/2, y + ch*.68, cw*.09, mouthH, 0, 0, Math.PI*2); ctx.fill(); }
+  }
+  const title = $('visualTitle').value.trim() || $('visualCharacterName').value.trim();
+  if(title){ ctx.fillStyle = 'rgba(0,0,0,.58)'; ctx.fillRect(0,h-110,w,110); ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.round(w*.055) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText(title, w/2, h-44); }
+  if($('visualPrompt').value.trim()){ ctx.fillStyle = 'rgba(255,255,255,.82)'; ctx.font = Math.round(w*.032) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillText($('visualPrompt').value.trim().slice(0,54), w/2, 44); }
+}
+$('previewVisual').addEventListener('click', () => drawVisualFrame(0.5, .4));
+['visualPrompt','visualTitle','visualAspect','visualSpeed','visualLipSync'].forEach(id => $(id).addEventListener('input', () => drawVisualFrame(0.5,.3)));
+async function createVisual(){
+  drawVisualFrame(0.5,.3);
+  const title = ($('visualTitle').value.trim() || 'seraphiym-visual').replace(/[^a-z0-9]+/gi,'-').toLowerCase();
+  if(visualMode === 'image'){ $('visualCanvas').toBlob(blob => { if(blob){ saveBlobFile(title + '.png', blob); $('visualStatus').textContent = 'Image visual sent to Downloads.'; } }, 'image/png'); return; }
+  const c = $('visualCanvas');
+  if(!c.captureStream || !window.MediaRecorder){ $('visualStatus').textContent = 'Video recording is not available here. Use Image mode to export a PNG.'; return; }
+  const duration = Number($('visualDuration').value) || 10;
+  const stream = c.captureStream(30);
+  let audioSource = null, analyser = null;
+  const buffer = visualAudioBuffer || songBuffer;
+  if(buffer){
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = audioCtx.createMediaStreamDestination();
+    analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
+    audioSource = audioCtx.createBufferSource(); audioSource.buffer = buffer; audioSource.connect(analyser); analyser.connect(dest);
+    dest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+  }
+  const recorder = new MediaRecorder(stream, {mimeType:'video/webm'});
+  const chunks = [];
+  recorder.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => { saveBlobFile(title + '.webm', new Blob(chunks, {type:'video/webm'})); $('visualStatus').textContent = 'Video visual sent to Downloads.'; };
+  const started = performance.now();
+  recorder.start();
+  if(audioSource) audioSource.start();
+  const data = new Uint8Array(analyser ? analyser.frequencyBinCount : 0);
+  const tick = () => {
+    const elapsed = (performance.now() - started) / 1000; const t = Math.min(1, elapsed / duration);
+    let amp = .25 + Math.sin(elapsed*8)*.08;
+    if(analyser){ analyser.getByteFrequencyData(data); amp = data.reduce((a,b) => a+b,0) / (data.length*255); }
+    drawVisualFrame(t, amp);
+    $('visualStatus').textContent = 'Creating visual... ' + Math.ceil(duration - elapsed) + 's left.';
+    if(elapsed < duration) requestAnimationFrame(tick); else { if(audioSource){ try{ audioSource.stop(); }catch(e){} } recorder.stop(); }
+  };
+  tick();
+}
+$('createVisual').addEventListener('click', createVisual);
+setVisualMode('video');
 
 $('saveSettings').addEventListener('click', () => {
   localStorage.setItem('seraphiym_plan', $('planSelect').value);
