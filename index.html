@@ -190,6 +190,19 @@
   .shortcut-card{border-radius:20px;padding:13px;border:1px solid var(--line);min-height:150px;display:flex;flex-direction:column;gap:8px}
   .shortcut-card:nth-child(4n+1){background:linear-gradient(145deg,#312e81,#7c3aed)} .shortcut-card:nth-child(4n+2){background:linear-gradient(145deg,#065f46,#2563eb)} .shortcut-card:nth-child(4n+3){background:linear-gradient(145deg,#7c2d12,#dc2626)} .shortcut-card:nth-child(4n+4){background:linear-gradient(145deg,#0e7490,#7c3aed)}
   .shortcut-card .row{margin-top:auto}
+
+  nav button[data-tab="bryar"]::before{content:'B'}
+  .bryar-window{display:flex;flex-direction:column;gap:10px;min-height:58vh}
+  #bryarWindowMessages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:4px}
+  .chat-bubble{max-width:88%;padding:11px 13px;border-radius:20px;white-space:pre-wrap;line-height:1.45}
+  .chat-bubble.bryar{align-self:flex-start;background:linear-gradient(145deg,#312e81,#4c1d95);border:1px solid var(--line)}
+  .chat-bubble.user{align-self:flex-end;background:#f3e8ff;color:#17112f}
+  .bryar-window-input{display:flex;gap:8px;align-items:center;background:rgba(13,11,29,.98);border:1px solid var(--line);border-radius:999px;padding:7px}
+  .bryar-window-input input{flex:1;border:0;background:transparent}
+  body.bryar-style-floating #controlCenter{left:auto;width:min(430px,92vw);bottom:96px}
+  body.bryar-style-split #controlCenter{max-height:46vh}
+  body.bryar-style-split main{padding-bottom:48vh}
+  body.bryar-style-window #layer-bryar .bryar-search{display:none}
 </style>
 </head>
 <body>
@@ -242,6 +255,7 @@
 
 <nav aria-label="Studio tabs">
   <button data-tab="home" class="active">Home</button>
+  <button data-tab="bryar">Bryar</button>
   <button data-tab="studio">Studio</button>
   <button data-tab="song">Song</button>
   <button data-tab="video">Video</button>
@@ -258,6 +272,15 @@
 </nav>
 
 <main>
+  <section class="tab" id="tab-bryar">
+    <div class="card bryar-window">
+      <div class="row" style="justify-content:space-between"><h2>Bryar</h2><span class="badge">AI host</span></div>
+      <div id="bryarWindowMessages"><div class="chat-bubble bryar">Ask Bryar here. Answers can open the right app window with the steps highlighted.</div></div>
+      <div class="row"><button data-ai-action="guide" data-ai-context="bryar">Guide me</button><button data-ai-action="process" data-ai-context="bryar">Process this</button><button data-ai-action="improve" data-ai-context="bryar">Improve</button><button data-ai-action="next" data-ai-context="bryar">Next step</button></div>
+      <div class="bryar-window-input"><input id="bryarWindowInput" placeholder="Ask Bryar"><button class="primary" id="bryarWindowAsk">Ask</button></div>
+    </div>
+  </section>
+
   <section class="tab active" id="tab-home">
     <div class="home-brand"><div class="home-logo">SERAPHIYM</div><div class="row"><button class="home-round" data-open="plans" aria-label="Plans">🔔</button><button class="home-round" data-open="settings" aria-label="Settings">◉</button></div></div>
     <div class="home-promo"><div><h3>Make your sound every day.</h3><p>Open Bryar studio tools, stems, visuals, ebooks, and more.</p></div><button data-open="plans">Upgrade</button></div>
@@ -875,6 +898,10 @@
       <select id="colorStyleSelect"><option value="colorful">Colorful cards</option><option value="calm">Calm dark cards</option></select>
       <label for="tileStyleSelect">Toolbox tile style</label>
       <select id="tileStyleSelect"><option value="colorful">Colorful tiles</option><option value="simple">Simple tiles</option></select>
+      <label for="bryarStyleSelect">Bryar window style</label>
+      <select id="bryarStyleSelect"><option value="dropdown">Dropdown layer</option><option value="window">Own Bryar window</option><option value="floating">Floating Bryar panel</option><option value="split">Split-screen Bryar</option></select>
+      <label><input id="bryarTranscriptToggle" type="checkbox" checked style="width:auto"> Save Bryar chat in his window</label>
+      <div class="row" style="margin-top:10px"><button id="openBryarWindow">Open Bryar window</button><button id="clearBryarWindow">Clear Bryar window</button></div>
       <label for="layoutPresetSelect">Layout preset</label>
       <select id="layoutPresetSelect"><option value="custom">Custom</option><option value="creator">Creator preset</option><option value="study">Study preset</option><option value="simple">Simple preset</option></select>
       <div class="row" style="margin-top:10px"><button class="primary" id="saveLayoutOptions">Save layout options</button><button id="resetLayoutOptions">Reset layout options</button></div>
@@ -1153,7 +1180,7 @@ function renderAds(){
 }
 setInterval(() => { adIndex++; renderAds(); }, 12000);
 function conscienceView(){ return '\n\nBiblical conscience view: love, wisdom, justice, and power check — result framed in harmony with biblical principles.'; }
-function setReply(text){ const value = String(text || ''); $('bryarReply').textContent = value.includes('Biblical conscience view:') || value.includes('asking the server') ? value : value + conscienceView(); if(value.trim()) showBryarPanel(); }
+function setReply(text){ const value = String(text || ''); const finalText = value.includes('Biblical conscience view:') || value.includes('asking the server') ? value : value + conscienceView(); $('bryarReply').textContent = finalText; if(value.trim() && typeof appendBryarMessage === 'function') appendBryarMessage('bryar', finalText); if(value.trim()){ const o = typeof loadLayoutOptions === 'function' ? loadLayoutOptions() : {}; if(o.bryarStyle === 'window') openTab('bryar'); else showBryarPanel(); } }
 let currentTab = 'home';
 const aiGuides = {
   home:'Bryar host guide: choose the work — beat, song, video, picture, vault, study, search, or plans. I will stay with you in that part and process the next step.',
@@ -1168,9 +1195,10 @@ const aiGuides = {
   ebooks:'Ebook guide: import EPUB, TXT, MD, or HTML, read in the reader, edit the document text, format the preview, then export EPUB, HTML, or TXT.',
   multi:'Multi guide: load music, video, and text, choose which parts to use, combine them, preview, play, and export the package.',
   shortcuts:'Shortcuts guide: save project websites and links, then open them in Browser, copy them, add them to Library, or delete them.',
+  bryar:'Bryar window guide: ask in plain words. Bryar answers here and can open the right app window with the steps highlighted.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',shortcuts:'Shortcuts',plans:'Plans',multi:'Multi Studio',settings:'Settings'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',shortcuts:'Shortcuts',plans:'Plans',multi:'Multi Studio',bryar:'Bryar',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -1534,6 +1562,7 @@ playerTitleUpdate();
 
 const toolboxTiles = {
   home:[['Write song','songTitle'],['Make beat','beatMix'],['Open library','personalSourceSearch'],['Combine','multiTitle']],
+  bryar:[['Ask','bryarWindowInput'],['Guide','bryarWindowInput'],['Process','bryarWindowInput'],['Next','bryarWindowInput']],
   studio:[['Mix','beatMix'],['Tempo','tempo'],['Auto beat','autoBeat'],['Play','playBeat']],
   song:[['Title','songTitle'],['Lyrics','songLyrics'],['Improve','improveSong'],['Play','playRemix']],
   video:[['Load video','videoFile'],['Title','videoTitle'],['Camera','startVideoCamera'],['Frame','exportFrame']],
@@ -1604,24 +1633,28 @@ const actionGroups = {
   create:[['Song','song'],['Beat','studio'],['Multi','multi'],['Visuals','visuals']],
   media:[['Video','video'],['Picture','picture'],['Explore','explore'],['Profile','profile']],
   study:[['Library','library'],['Ebooks','ebooks'],['Vaults','vaults'],['Browser','browser'],['Shortcuts','shortcuts']],
-  system:[['Home','home'],['Plans','plans'],['Settings','settings']]
+  system:[['Home','home'],['Bryar','bryar'],['Plans','plans'],['Settings','settings']]
 };
 let activeActionGroup = 'create';
-function loadLayoutOptions(){ try{ return Object.assign({nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom'}, JSON.parse(localStorage.getItem('seraphiym_layout_options') || '{}')); }catch(e){ return {nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom'}; } }
+function loadLayoutOptions(){ try{ return Object.assign({nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}, JSON.parse(localStorage.getItem('seraphiym_layout_options') || '{}')); }catch(e){ return {nav:'classic',control:'dropdown',color:'colorful',tiles:'colorful',preset:'custom',bryarStyle:'dropdown',bryarTranscript:true}; } }
 function applyLayoutOptions(){
   const o = loadLayoutOptions();
   document.body.classList.toggle('nav-action', o.nav === 'action');
   document.body.classList.toggle('control-always-open', o.control === 'always');
   document.body.classList.toggle('style-calm', o.color === 'calm');
   document.body.classList.toggle('tiles-simple', o.tiles === 'simple');
+  document.body.classList.toggle('bryar-style-window', o.bryarStyle === 'window');
+  document.body.classList.toggle('bryar-style-floating', o.bryarStyle === 'floating');
+  document.body.classList.toggle('bryar-style-split', o.bryarStyle === 'split');
+  if(o.bryarStyle === 'split') document.body.classList.add('bryar-split');
   if(o.control === 'always') openControlLayer(document.querySelector('[data-control-layer].active')?.dataset.controlLayer || 'bryar');
-  if($('navStyleSelect')){ $('navStyleSelect').value = o.nav; $('controlStyleSelect').value = o.control; $('colorStyleSelect').value = o.color; $('tileStyleSelect').value = o.tiles; $('layoutPresetSelect').value = o.preset || 'custom'; }
+  if($('navStyleSelect')){ $('navStyleSelect').value = o.nav; $('controlStyleSelect').value = o.control; $('colorStyleSelect').value = o.color; $('tileStyleSelect').value = o.tiles; $('layoutPresetSelect').value = o.preset || 'custom'; if($('bryarStyleSelect')){ $('bryarStyleSelect').value = o.bryarStyle || 'dropdown'; $('bryarTranscriptToggle').checked = o.bryarTranscript !== false; } }
 }
 function saveLayoutOptionsFromForm(){
-  let o = {nav:$('navStyleSelect').value, control:$('controlStyleSelect').value, color:$('colorStyleSelect').value, tiles:$('tileStyleSelect').value, preset:$('layoutPresetSelect').value};
-  if(o.preset === 'creator') o = {nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'creator'};
-  if(o.preset === 'study') o = {nav:'action',control:'always',color:'calm',tiles:'simple',preset:'study'};
-  if(o.preset === 'simple') o = {nav:'classic',control:'dropdown',color:'calm',tiles:'simple',preset:'simple'};
+  let o = {nav:$('navStyleSelect').value, control:$('controlStyleSelect').value, color:$('colorStyleSelect').value, tiles:$('tileStyleSelect').value, preset:$('layoutPresetSelect').value, bryarStyle:$('bryarStyleSelect').value, bryarTranscript:$('bryarTranscriptToggle').checked};
+  if(o.preset === 'creator') o = {nav:'action',control:'dropdown',color:'colorful',tiles:'colorful',preset:'creator',bryarStyle:'window',bryarTranscript:true};
+  if(o.preset === 'study') o = {nav:'action',control:'always',color:'calm',tiles:'simple',preset:'study',bryarStyle:'split',bryarTranscript:true};
+  if(o.preset === 'simple') o = {nav:'classic',control:'dropdown',color:'calm',tiles:'simple',preset:'simple',bryarStyle:'dropdown',bryarTranscript:true};
   localStorage.setItem('seraphiym_layout_options', JSON.stringify(o)); applyLayoutOptions(); $('layoutOptionsStatus').textContent = 'Layout options saved on this device.';
 }
 function renderActionGroup(group){
@@ -1669,6 +1702,24 @@ $('addPresetShortcuts').addEventListener('click', () => { const list = loadShort
 $('exportShortcuts').addEventListener('click', () => { saveTextFile('seraphiym-shortcuts.json', JSON.stringify(loadShortcuts(), null, 2)); $('shortcutStatus').textContent = 'Shortcuts exported.'; });
 $('shortcutSearch').addEventListener('input', renderShortcuts);
 renderShortcuts();
+
+
+function loadBryarTranscript(){ try{ return JSON.parse(localStorage.getItem('seraphiym_bryar_transcript') || '[]'); }catch(e){ return []; } }
+function renderBryarTranscript(){
+  const box = $('bryarWindowMessages'); if(!box) return;
+  const list = loadBryarTranscript();
+  box.innerHTML = list.length ? list.map(m => '<div class="chat-bubble ' + m.role + '">' + escapeHtml(m.text) + '</div>').join('') : '<div class="chat-bubble bryar">Ask Bryar here. Answers can open the right app window with the steps highlighted.</div>';
+  box.scrollTop = box.scrollHeight;
+}
+function appendBryarMessage(role, text){
+  const o = loadLayoutOptions(); if(o.bryarTranscript === false) return;
+  const list = loadBryarTranscript(); list.push({role:role, text:String(text || ''), date:new Date().toISOString()}); localStorage.setItem('seraphiym_bryar_transcript', JSON.stringify(list.slice(-80))); renderBryarTranscript();
+}
+$('bryarWindowAsk').addEventListener('click', () => { const q = $('bryarWindowInput').value.trim(); if(!q) return; appendBryarMessage('user', q); $('bryarInput').value = q; $('bryarWindowInput').value = ''; askBryar(); });
+$('bryarWindowInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('bryarWindowAsk').click(); });
+$('openBryarWindow').addEventListener('click', () => openTab('bryar'));
+$('clearBryarWindow').addEventListener('click', () => { localStorage.removeItem('seraphiym_bryar_transcript'); renderBryarTranscript(); $('layoutOptionsStatus').textContent = 'Bryar window cleared.'; });
+renderBryarTranscript();
 
 $('bryarAsk').addEventListener('click', askBryar);
 $('bryarInput').addEventListener('keydown', e => { if(e.key === 'Enter') askBryar(); });
