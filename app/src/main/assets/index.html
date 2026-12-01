@@ -256,6 +256,17 @@
   .hamburger-btn{width:48px;height:48px;border-radius:50%;font-size:24px;line-height:1}
   #topTabsPanel{left:12px;right:auto;top:92px}
   .top-tabs-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+
+  #googleBottomBar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(10,8,22,.98);border-top:1px solid var(--line);padding:8px 4px 10px}
+  #googleBottomBar button{background:transparent;border:0;color:#cbd5e1;display:flex;flex-direction:column;gap:3px;align-items:center;font-size:12px;padding:6px 2px;border-radius:18px}
+  #googleBottomBar button.active{color:#93c5fd;background:rgba(59,130,246,.18)}
+  #googleBottomBar .gb-icon{font-size:22px;line-height:1;position:relative}
+  .gb-badge{position:absolute;top:-7px;right:-16px;background:#fda4af;color:#111827;border-radius:999px;font-size:10px;padding:1px 5px;font-weight:800}
+  #controlCenter{bottom:86px!important}
+  main{padding-bottom:190px!important}
+  #accountMenu{display:none;position:fixed;top:92px;right:12px;width:min(320px,92vw);z-index:85;background:rgba(12,8,28,.98);border:1px solid var(--line);border-radius:22px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  body.account-open #accountMenu{display:block}
+  .account-menu-actions{display:grid;gap:8px;margin-top:10px}
 </style>
 </head>
 <body>
@@ -267,6 +278,11 @@
   </div>
   <div class="header-actions"><span class="badge" id="planBadge">Free</span><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
+<section id="accountMenu" aria-label="Account menu">
+  <div class="row"><div class="profile-avatar" id="accountMenuAvatar">P</div><div style="flex:1"><strong id="accountMenuName">Praise Jah Productions</strong><br><small>@borninthemud</small></div><button id="accountMenuClose">Close</button></div>
+  <div class="account-menu-actions"><button data-account-open="profile">Profile and picture</button><button data-account-open="public">Public Works</button><button data-account-open="plans">Plans and account</button><button data-account-open="settings">Settings</button></div>
+</section>
+
 
 <section id="topTabsPanel" aria-label="Top right tabs">
   <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tabs</h3><button id="topTabsClose">Close</button></div>
@@ -330,6 +346,13 @@
   <button data-tab="settings">Settings</button>
 </nav>
 
+<section id="googleBottomBar" aria-label="Main options">
+  <button data-google-tab="home" class="active"><span class="gb-icon">⌂</span><span>Home</span></button>
+  <button data-google-tab="explore"><span class="gb-icon">⌕</span><span>Search</span></button>
+  <button data-google-tab="picture"><span class="gb-icon">▧</span><span>Images</span></button>
+  <button data-google-tab="public"><span class="gb-icon">♡<span class="gb-badge" id="publicBadge">9+</span></span><span>Notifications</span></button>
+  <button data-google-tab="library"><span class="gb-icon">◷</span><span>Activity</span></button>
+</section>
 <main>
   <section class="tab" id="tab-bryar">
     <div class="card bryar-window">
@@ -947,7 +970,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.6</p>
+        <p>Seraphiym Studio 4.7</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1354,6 +1377,7 @@ function renderBryarQuick(){
 function openTab(name){
   if(name === 'browser') name = 'home';
   currentTab = name;
+  if(typeof updateGoogleBottom === 'function') updateGoogleBottom(name);
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   renderBryarQuick();
@@ -3027,13 +3051,13 @@ if($('setPhoneWallpaper')) $('setPhoneWallpaper').addEventListener('click', () =
 function applyProfilePicture(){
   const pic = localStorage.getItem('seraphiym_profile_picture') || '';
   const account = loadAccountSettings(); const initial = (account.displayName || 'Praise Jah Productions').slice(0,1).toUpperCase();
-  ['accountAvatarBtn','profileAvatar'].forEach(id => { const el = $(id); if(!el) return; if(pic){ el.style.backgroundImage = 'url(' + pic + ')'; el.textContent = ''; } else { el.style.backgroundImage = ''; el.textContent = initial; } });
+  ['accountAvatarBtn','profileAvatar','accountMenuAvatar'].forEach(id => { const el = $(id); if(!el) return; if(pic){ el.style.backgroundImage = 'url(' + pic + ')'; el.textContent = ''; } else { el.style.backgroundImage = ''; el.textContent = initial; } });
 }
 function setProfilePicture(dataUrl){
   if(dataUrl) localStorage.setItem('seraphiym_profile_picture', dataUrl); else localStorage.removeItem('seraphiym_profile_picture');
   applyProfilePicture(); if($('profilePictureStatus')) $('profilePictureStatus').textContent = dataUrl ? 'Profile picture saved.' : 'Profile picture removed.';
 }
-if($('accountAvatarBtn')) $('accountAvatarBtn').addEventListener('click', () => openTab('profile'));
+
 if($('profilePictureFile')) $('profilePictureFile').addEventListener('change', () => { const f = $('profilePictureFile').files[0]; if(!f) return; const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const scale = Math.min(1, 512 / img.width); c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale)); c.getContext('2d').drawImage(img,0,0,c.width,c.height); setProfilePicture(c.toDataURL('image/jpeg', .85)); }; img.src = URL.createObjectURL(f); });
 if($('usePictureProfile')) $('usePictureProfile').addEventListener('click', () => { const c = $('pictureCanvas'); if(!c){ $('profilePictureStatus').textContent = 'Open Picture first.'; return; } setProfilePicture(c.toDataURL('image/jpeg', .85)); });
 if($('removeProfilePicture')) $('removeProfilePicture').addEventListener('click', () => setProfilePicture(''));
@@ -3070,6 +3094,19 @@ if($('publicSearch')) $('publicSearch').addEventListener('input', renderPublicFe
 if($('publishPublicWork')) $('publishPublicWork').addEventListener('click', () => publishPublicPost($('publicTitle').value.trim(), $('publicType').value, $('publicText').value.trim(), $('publicTags').value.trim()));
 if($('postCurrentSong')) $('postCurrentSong').addEventListener('click', () => publishPublicPost($('songTitle').value.trim() || 'New song', 'Song', ($('songStyle').value || '') + '\n' + ($('songLyrics').value || '').slice(0,500), 'song southern gothic'));
 if($('postCurrentVisual')) $('postCurrentVisual').addEventListener('click', () => publishPublicPost($('visualTitle').value.trim() || 'New visual', 'Visual', $('visualPrompt').value.trim(), 'visual video'));
+
+function updateGoogleBottom(name){
+  const map = {home:'home',explore:'explore',picture:'picture',visuals:'picture',public:'public',library:'library',profile:'public',song:'home',studio:'home',video:'picture',multi:'home',ebooks:'library',vaults:'library',shortcuts:'explore',bryar:'home',plans:'public',settings:'public'};
+  const active = map[name] || 'home';
+  document.querySelectorAll('[data-google-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.googleTab === active));
+  const badge = $('publicBadge'); if(badge) badge.textContent = Math.min(99, loadPublicPosts().length) + '+';
+}
+document.querySelectorAll('[data-google-tab]').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.googleTab)));
+if($('accountAvatarBtn')) $('accountAvatarBtn').addEventListener('click', () => { const account = loadAccountSettings(); $('accountMenuName').textContent = account.displayName || 'Praise Jah Productions'; applyProfilePicture(); document.body.classList.toggle('account-open'); });
+if($('accountMenuClose')) $('accountMenuClose').addEventListener('click', () => document.body.classList.remove('account-open'));
+document.querySelectorAll('[data-account-open]').forEach(btn => btn.addEventListener('click', () => { openTab(btn.dataset.accountOpen); document.body.classList.remove('account-open'); }));
+updateGoogleBottom('home');
+
 applyProfilePicture(); renderTopTabs(); renderPublicFeed();
 
 renderExplore(); renderLibraryTemplate(); renderProfile();
