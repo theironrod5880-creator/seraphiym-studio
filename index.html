@@ -282,14 +282,25 @@
   #topTabsPanel{top:76px!important}
   #accountMenu{top:76px!important}
   #controlCenter{top:76px!important}
+
+  body{padding-top:128px}
+  header{z-index:120}
+  #topMainTabs{position:fixed;top:68px;left:0;right:0;z-index:110;display:flex;gap:8px;overflow-x:auto;padding:8px 10px;background:rgba(10,8,22,.97);border-bottom:1px solid var(--line)}
+  #topMainTabs button{flex:0 0 auto;border-radius:999px;padding:9px 14px;font-weight:800}
+  #topMainTabs button.active{background:#7c3aed;color:#fff}
+  .account-avatar{min-width:46px;min-height:46px}
+  .hamburger-btn{min-width:48px;min-height:48px}
 </style>
 </head>
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.3</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
+<section id="topMainTabs" aria-label="Main tabs">
+  <button data-open="home">Home</button><button data-open="bryar">Bryar</button><button data-open="song">Song</button><button data-open="studio">Beat</button><button data-open="video">Video</button><button data-open="visuals">Visuals</button><button data-open="multi">Multi</button><button data-open="library">Library</button><button data-open="ebooks">Ebooks</button><button data-open="public">Public</button><button data-open="profile">Profile</button><button data-open="settings">Settings</button>
+</section>
 <section id="accountMenu" aria-label="Account menu">
   <div class="row"><div class="profile-avatar" id="accountMenuAvatar">P</div><div style="flex:1"><strong id="accountMenuName">Praise Jah Productions</strong><br><small>@borninthemud</small></div><span class="badge" id="planBadge">Free</span><button id="accountMenuClose">Close</button></div>
   <div class="account-menu-actions"><button data-account-open="profile">Profile and picture</button><button data-account-open="public">Public Works</button><button data-account-open="plans">Plans and account</button><button data-account-open="settings">Settings</button></div>
@@ -990,7 +1001,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 5.2</p>
+        <p>Seraphiym Studio 5.3</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1399,6 +1410,7 @@ function openTab(name){
   currentTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('#topMainTabs button').forEach(b => b.classList.toggle('active', b.dataset.open === name));
   try{ if(typeof updateGoogleBottom === 'function') updateGoogleBottom(name); }catch(e){}
   try{ renderBryarQuick(); }catch(e){}
   if(name === 'ebooks' && typeof setEbookMode === 'function') setEbookMode('read');

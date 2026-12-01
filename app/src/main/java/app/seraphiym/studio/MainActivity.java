@@ -719,7 +719,9 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.loadUrl("file:///android_asset/index.html");
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        webView.clearCache(true);
+        webView.loadUrl("file:///android_asset/index.html?v=53");
     }
 
     @Override
