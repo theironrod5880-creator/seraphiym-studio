@@ -292,7 +292,6 @@
   <button data-tab="vaults">Vaults</button>
   <button data-tab="library">Library</button>
   <button data-tab="ebooks">Ebooks</button>
-  <button data-tab="browser">Browser</button>
   <button data-tab="shortcuts">Shortcuts</button>
   <button data-tab="plans">Plans</button>
   <button data-tab="multi">Multi</button>
@@ -324,6 +323,38 @@
       <button class="home-function hf-e" data-open="shortcuts"><span>Shortcuts</span><small>Saved links</small></button>
       <button class="home-function hf-a" data-open="vaults"><span>Vaults</span><small>File blocks</small></button>
       <button class="home-function hf-b" data-open="settings"><span>Settings</span><small>Styles and options</small></button>
+    </div>
+    <div class="card">
+      <h2>Home Browser</h2>
+      <div class="browser-start">
+        <div class="browser-logo">Seraphiym</div>
+        <div class="browser-searchbar"><button class="browser-iconbtn" id="browserNewTab" aria-label="New tab">＋</button><input id="browserSearch" placeholder="Search or type URL"><button class="browser-iconbtn" id="browserVoice" aria-label="Voice search">🎙</button><button class="browser-iconbtn" id="browserLens" aria-label="Search by photo">◎</button></div>
+        <div class="browser-mode-row"><button class="browser-mode" id="browserAiMode">✦ AI Mode</button><button class="browser-mode" id="browserIncognito">Incognito</button></div>
+        <div class="shortcut-row">
+          <button class="shortcut" data-url="https://github.com/theironrod5880-creator"><span>G</span><span>theironrod…</span></button>
+          <button class="shortcut" data-url="https://github.com/theironrod5880-creator/seraphiym-studio"><span>S</span><span>Seraphiym…</span></button>
+          <button class="shortcut" data-url="https://github.com/theironrod5880-creator/seraphiym-studio/commits/main"><span>C</span><span>Commits…</span></button>
+          <button class="shortcut" data-url="https://theironrod5880-creator.github.io/5880-concepts-website-/"><span>5</span><span>5,880…</span></button>
+          <button class="shortcut" data-url="https://www.jw.org"><span>J</span><span>JW.org</span></button>
+          <button class="shortcut" data-url="https://suno.com"><span>♪</span><span>Suno</span></button>
+        </div>
+        <p id="browserStartStatus" class="small"></p>
+      </div>
+
+      <div class="row">
+        <input id="browserUrl" placeholder="example.com" style="flex:1 1 220px;width:auto">
+        <button class="primary" id="browserGo">Go</button>
+        <button id="browserBack">Back</button>
+        <button id="browserReload">Reload</button>
+      </div>
+      <div class="row" style="margin:10px 0">
+        <button data-url="https://www.google.com">Google</button>
+        <button data-url="https://www.youtube.com">YouTube</button>
+        <button data-url="https://github.com/theironrod5880-creator">GitHub</button>
+        <button data-url="https://suno.com">Suno</button>
+      </div>
+      <iframe id="browserFrame" title="Browser window" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <p class="small">Some sites refuse to open inside other apps. If a page stays blank, open it in the phone browser.</p>
     </div>
     <div class="home-promo"><div><h3>Make your sound every day.</h3><p>Open Bryar studio tools, stems, visuals, ebooks, and more.</p></div><button data-open="plans">Upgrade</button></div>
     <div class="daily-head"><h2>Make a song every day</h2><div class="streak-pill">🔥 <span id="dailyStreak">0</span></div></div>
@@ -705,42 +736,6 @@
     </div>
   </section>
 
-  <section class="tab" id="tab-browser">
-    <div class="card ai-panel"><h3>Bryar AI Search Guide</h3><p class="small">Bryar can guide the search, process the question, and frame results in harmony with biblical principles.</p><div class="row"><button data-ai-action="guide" data-ai-context="browser">Guide me</button><button data-ai-action="process" data-ai-context="browser">Process this</button><button data-ai-action="improve" data-ai-context="browser">Improve</button><button data-ai-action="next" data-ai-context="browser">Next step</button></div><p class="small ai-context-note" id="aiNote-browser">Bryar is present here as host, guide, processor, and assistant.</p></div>
-    <div class="card">
-      <h2>Browser</h2>
-      <div class="browser-start">
-        <div class="browser-logo">Seraphiym</div>
-        <div class="browser-searchbar"><button class="browser-iconbtn" id="browserNewTab" aria-label="New tab">＋</button><input id="browserSearch" placeholder="Search or type URL"><button class="browser-iconbtn" id="browserVoice" aria-label="Voice search">🎙</button><button class="browser-iconbtn" id="browserLens" aria-label="Search by photo">◎</button></div>
-        <div class="browser-mode-row"><button class="browser-mode" id="browserAiMode">✦ AI Mode</button><button class="browser-mode" id="browserIncognito">Incognito</button></div>
-        <div class="shortcut-row">
-          <button class="shortcut" data-url="https://github.com/theironrod5880-creator"><span>G</span><span>theironrod…</span></button>
-          <button class="shortcut" data-url="https://github.com/theironrod5880-creator/seraphiym-studio"><span>S</span><span>Seraphiym…</span></button>
-          <button class="shortcut" data-url="https://github.com/theironrod5880-creator/seraphiym-studio/commits/main"><span>C</span><span>Commits…</span></button>
-          <button class="shortcut" data-url="https://theironrod5880-creator.github.io/5880-concepts-website-/"><span>5</span><span>5,880…</span></button>
-          <button class="shortcut" data-url="https://www.jw.org"><span>J</span><span>JW.org</span></button>
-          <button class="shortcut" data-url="https://suno.com"><span>♪</span><span>Suno</span></button>
-        </div>
-        <p id="browserStartStatus" class="small"></p>
-      </div>
-
-      <div class="row">
-        <input id="browserUrl" placeholder="example.com" style="flex:1 1 220px;width:auto">
-        <button class="primary" id="browserGo">Go</button>
-        <button id="browserBack">Back</button>
-        <button id="browserReload">Reload</button>
-      </div>
-      <div class="row" style="margin:10px 0">
-        <button data-url="https://www.google.com">Google</button>
-        <button data-url="https://www.youtube.com">YouTube</button>
-        <button data-url="https://github.com/theironrod5880-creator">GitHub</button>
-        <button data-url="https://suno.com">Suno</button>
-      </div>
-      <iframe id="browserFrame" title="Browser window" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-      <p class="small">Some sites refuse to open inside other apps. If a page stays blank, open it in the phone browser.</p>
-    </div>
-  </section>
-
   <section class="tab" id="tab-shortcuts">
     <div class="card ai-panel"><h3>Bryar AI Shortcuts</h3><p class="small">Save websites and project resource links for quick actions.</p><div class="row"><button data-ai-action="guide" data-ai-context="shortcuts">Guide me</button><button data-ai-action="process" data-ai-context="shortcuts">Process this</button><button data-ai-action="improve" data-ai-context="shortcuts">Improve</button><button data-ai-action="next" data-ai-context="shortcuts">Next step</button></div><p class="small ai-context-note" id="aiNote-shortcuts">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
@@ -898,7 +893,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 4.2</p>
+        <p>Seraphiym Studio 4.3</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -931,7 +926,7 @@
       <label for="tileSub">Small text</label>
       <input id="tileSub" placeholder="What it does">
       <label for="tileTarget">Opens</label>
-      <select id="tileTarget"><option value="bryar">Bryar</option><option value="song">Song</option><option value="studio">Beat Studio</option><option value="video">Video</option><option value="visuals">Visuals</option><option value="picture">Picture</option><option value="multi">Multi</option><option value="library">Library</option><option value="ebooks">Ebooks</option><option value="browser">Browser</option><option value="shortcuts">Shortcuts</option><option value="vaults">Vaults</option><option value="explore">Explore</option><option value="profile">Profile</option><option value="plans">Plans</option><option value="settings">Settings</option></select>
+      <select id="tileTarget"><option value="bryar">Bryar</option><option value="song">Song</option><option value="studio">Beat Studio</option><option value="video">Video</option><option value="visuals">Visuals</option><option value="picture">Picture</option><option value="multi">Multi</option><option value="library">Library</option><option value="ebooks">Ebooks</option><option value="home">Home Browser</option><option value="shortcuts">Shortcuts</option><option value="vaults">Vaults</option><option value="explore">Explore</option><option value="profile">Profile</option><option value="plans">Plans</option><option value="settings">Settings</option></select>
       <label for="tileTemplate">Template</label>
       <select id="tileTemplate"><option value="hf-a">Purple pink</option><option value="hf-b">Green blue</option><option value="hf-c">Red orange</option><option value="hf-d">Blue purple</option><option value="hf-e">Gold green</option></select>
       <label for="tilePicture">Tab picture</label>
@@ -1252,7 +1247,7 @@ const aiGuides = {
   bryar:'Bryar window guide: ask in plain words. Bryar answers here and can open the right app window with the steps highlighted.',
   plans:'Setup guide: the public app never asks for an API key. Your server holds the key, decides the plan, and sends the answer back.'
 };
-function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Browser',shortcuts:'Shortcuts',plans:'Plans',multi:'Multi Studio',bryar:'Bryar',settings:'Settings'})[name] || name; }
+function tabLabel(name){ return ({home:'Home',explore:'Explore',profile:'Profile',studio:'Beat Studio',song:'Song Studio',video:'Video',visuals:'Visuals',picture:'Picture',vaults:'Vaults',library:'Library',ebooks:'Ebooks',browser:'Home Browser',shortcuts:'Shortcuts',plans:'Plans',multi:'Multi Studio',bryar:'Bryar',settings:'Settings'})[name] || name; }
 function collectContext(tab){
   tab = tab || currentTab;
   if(tab === 'studio') return 'Beat Studio. Mix: ' + $('beatMix').value + '. Tempo: ' + $('tempo').value + ' BPM. Pattern: ' + tracks.map(tr => tr + '=' + pattern[tr].join('')).join('; ');
@@ -1261,7 +1256,7 @@ function collectContext(tab){
   if(tab === 'picture') return 'Picture. Brightness: ' + $('brightness').value + '. Contrast: ' + $('contrast').value + '. Words: ' + ($('picText').value || 'none') + '. Status: ' + $('picStatus').textContent;
   if(tab === 'vaults') return 'Vaults. Blocks on device: ' + loadBlocks().length + '. Selected vault: ' + $('vaultName').value + '. Stamp: ' + $('vaultStamp').value + '. Draft text: ' + $('vaultText').value.slice(0,600);
   if(tab === 'library') return 'Personal Library sources: ' + personalSummary() + '. System Source Library is Bryar internal and hidden in public app. Admin mode: ' + (adminModeOn() ? 'on' : 'off') + '.';
-  if(tab === 'browser') return 'Browser. Address or search: ' + ($('browserUrl').value || 'none');
+  if(tab === 'home') return 'Home Browser. Address or search: ' + ($('browserUrl').value || 'none');
   if(tab === 'plans') return 'Plans. Plan display: ' + getPlan() + '. Server set: ' + (getServer() ? 'yes' : 'no') + '. Usage: ' + $('usageText').textContent;
   return 'Home. Phone status: ' + phoneStatusText();
 }
@@ -1272,6 +1267,7 @@ function renderBryarQuick(){
   bindAiButtons();
 }
 function openTab(name){
+  if(name === 'browser') name = 'home';
   currentTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -1321,7 +1317,7 @@ function processOffline(tab, action){
     return 'Bryar processed the block setup. Suggested vault: ' + $('vaultName').value + '. Stamp stays ' + $('vaultStamp').value + '. Review the words, then file the block.';
   }
   if(tab === 'library') return 'Bryar study process: start with the Week and the Sunset Day, then the Autumn Year, then the 5,880 Framework. Ask a question and Bryar checks it through love, wisdom, justice, and power.';
-  if(tab === 'browser') return 'Bryar search process: state the question plainly, open the strongest source first, and frame the summary in harmony with biblical principles. Current browser entry: ' + ($('browserUrl').value || 'none') + '.';
+  if(tab === 'home') return 'Bryar search process: state the question plainly, open the strongest source first, and frame the summary in harmony with biblical principles. Current browser entry: ' + ($('browserUrl').value || 'none') + '.';
   if(tab === 'plans') return 'Bryar setup process: save the server address, keep the API key on the server only, test one Bryar answer, then wire Play billing before public release.';
   return 'Bryar processed this part. ' + ctx + ' Next step: choose the tool you want and I will guide it from there.';
 }
@@ -1568,7 +1564,7 @@ function bryarRoute(q){
     {keys:['storage','duplicate','cleanup','clean up','organize','ledger materials','library materials'], tab:'library', ids:['requestStoragePermission','scanStorageMaterials','deleteDuplicateMaterials','organizeStorageMaterials'], steps:'1. Request storage permission. 2. Scan ledger / library. 3. Review duplicates. 4. Delete or organize only after approval.'},
     {keys:['source','library','study','bible','ezekiel','revelation','scripture'], tab:'library', ids:['personalSourceSearch','personalSourceTitle','buildPersonalLibrary'], steps:'1. Search your personal sources. 2. Open the source. 3. Build from ledger if you want Bryar to personalize it.'},
     {keys:['ebook','book','document','epub'], tab:'ebooks', ids:['ebookFile','docTitle','docText'], steps:'1. Import the book. 2. Read it. 3. Edit in split screen if needed. 4. Export.'},
-    {keys:['search','web','browser','internet','google'], tab:'browser', ids:['browserSearch','browserAiMode','browserGo'], steps:'1. Type the search. 2. Use AI Mode for Bryar framing. 3. Open the result.'},
+    {keys:['search','web','browser','internet','google'], tab:'home', ids:['browserSearch','browserAiMode','browserGo'], steps:'1. Type the search. 2. Use AI Mode for Bryar framing. 3. Open the result.'},
     {keys:['vault','file a block','note','ledger'], tab:'vaults', ids:['vaultText','vaultName','saveBlock'], steps:'1. Write the block. 2. Choose the vault. 3. File the block.'},
     {keys:['ringtone','wallpaper','admin','settings'], tab:'settings', ids:['ringtoneName','makeRingtone','requestAdminMode'], steps:'1. Open Settings. 2. Choose ringtone, wallpaper, or admin mode. 3. Save the change.'},
     {keys:['plan','price','cost','subscribe','upgrade'], tab:'plans', ids:['planSelect','serverUrl','usageText'], steps:'1. Check the plan. 2. Set the server if needed. 3. Choose the plan display.'}
@@ -1615,7 +1611,7 @@ playerTitleUpdate();
 
 
 const toolboxTiles = {
-  home:[['Write song','songTitle'],['Make beat','beatMix'],['Open library','personalSourceSearch'],['Combine','multiTitle']],
+  home:[['Search','browserSearch'],['AI Mode','browserAiMode'],['Write song','songTitle'],['Combine','multiTitle']],
   bryar:[['Ask','bryarWindowInput'],['Guide','bryarWindowInput'],['Process','bryarWindowInput'],['Next','bryarWindowInput']],
   studio:[['Mix','beatMix'],['Tempo','tempo'],['Auto beat','autoBeat'],['Play','playBeat']],
   song:[['Title','songTitle'],['Lyrics','songLyrics'],['Improve','improveSong'],['Play','playRemix']],
@@ -1625,7 +1621,6 @@ const toolboxTiles = {
   vaults:[['Write','vaultText'],['File','saveBlock'],['Search','vaultSearch'],['Export','exportBlocks']],
   library:[['Sources','personalSourceSearch'],['Build','buildPersonalLibrary'],['Import','pullWebSource'],['Storage','scanStorageMaterials']],
   ebooks:[['Import','ebookFile'],['Read','readerText'],['Edit','docText'],['Export','exportEpub']],
-  browser:[['Search','browserSearch'],['AI Mode','browserAiMode'],['Go','browserGo'],['Shortcuts','browserSearch']],
   shortcuts:[['Save','saveShortcut'],['Presets','addPresetShortcuts'],['Search','shortcutSearch'],['Export','exportShortcuts']],
   plans:[['Plan','planSelect'],['Server','serverUrl'],['Usage','usageText'],['Account','settingsAccountName']],
   settings:[['Wallpaper','chooseWallpaperPhoto'],['Ringtone','ringtoneName'],['Admin','requestAdminMode'],['Account','settingsAccountName']],
@@ -1686,7 +1681,7 @@ $('controlStop').addEventListener('click', () => { playerStopAll(); openControlL
 const actionGroups = {
   create:[['Song','song'],['Beat','studio'],['Multi','multi'],['Visuals','visuals']],
   media:[['Video','video'],['Picture','picture'],['Explore','explore'],['Profile','profile']],
-  study:[['Library','library'],['Ebooks','ebooks'],['Vaults','vaults'],['Browser','browser'],['Shortcuts','shortcuts']],
+  study:[['Library','library'],['Ebooks','ebooks'],['Vaults','vaults'],['Home Browser','home'],['Shortcuts','shortcuts']],
   system:[['Home','home'],['Bryar','bryar'],['Plans','plans'],['Settings','settings']]
 };
 let activeActionGroup = 'create';
@@ -1745,7 +1740,7 @@ const presetShortcuts = [
 ];
 function loadShortcuts(){ try{ return JSON.parse(localStorage.getItem('seraphiym_shortcuts') || '[]'); }catch(e){ return []; } }
 function saveShortcuts(list){ localStorage.setItem('seraphiym_shortcuts', JSON.stringify(list)); }
-function openShortcut(url){ openTab('browser'); const u = normalizeUrl(url); $('browserUrl').value = u; $('browserFrame').src = u; }
+function openShortcut(url){ openTab('home'); const u = normalizeUrl(url); $('browserUrl').value = u; $('browserFrame').src = u; }
 function renderShortcuts(){
   const q = ($('shortcutSearch').value || '').toLowerCase();
   const list = loadShortcuts().filter(s => !q || (s.name + ' ' + s.url + ' ' + s.category + ' ' + s.note).toLowerCase().includes(q));
@@ -1800,12 +1795,12 @@ const defaultHomeTiles = [
   {id:'multi',label:'Multi',sub:'Combine projects',target:'multi',template:'hf-a',image:''},
   {id:'library',label:'Library',sub:'Sources and study',target:'library',template:'hf-b',image:''},
   {id:'ebooks',label:'Ebooks',sub:'Read and edit',target:'ebooks',template:'hf-c',image:''},
-  {id:'browser',label:'Browser',sub:'Search the web',target:'browser',template:'hf-d',image:''},
+  {id:'browser',label:'Browser',sub:'Search the web',target:'home',template:'hf-d',image:''},
   {id:'shortcuts',label:'Shortcuts',sub:'Saved links',target:'shortcuts',template:'hf-e',image:''},
   {id:'vaults',label:'Vaults',sub:'File blocks',target:'vaults',template:'hf-a',image:''},
   {id:'settings',label:'Settings',sub:'Styles and options',target:'settings',template:'hf-b',image:''}
 ];
-function loadHomeTiles(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_home_tiles') || 'null'); return Array.isArray(list) && list.length ? list : defaultHomeTiles.slice(); }catch(e){ return defaultHomeTiles.slice(); } }
+function loadHomeTiles(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_home_tiles') || 'null'); return Array.isArray(list) && list.length ? list.map(t => t.target === 'browser' ? Object.assign({}, t, {target:'home'}) : t) : defaultHomeTiles.slice(); }catch(e){ return defaultHomeTiles.slice(); } }
 function saveHomeTiles(list){ localStorage.setItem('seraphiym_home_tiles', JSON.stringify(list)); }
 function renderHomeTiles(){
   const box = document.querySelector('.home-functions'); if(!box) return;
