@@ -207,6 +207,42 @@
       <p id="remixStatus" class="small">Load a song to begin.</p>
     </div>
     <div class="card">
+      <h3>Offline Stem Separator</h3>
+      <p class="small">Separate a recorded song on this device with no internet. It isolates vocals, instrumental, bass, drums, and melody by stereo position and frequency. Stereo songs separate best.</p>
+      <label for="stemSelect">Stem to play or export</label>
+      <select id="stemSelect">
+        <option value="vocals">Vocals / lyrics</option>
+        <option value="instrumental">Instrumental</option>
+        <option value="bass">Bass</option>
+        <option value="drums">Drums</option>
+        <option value="melody">Melody / other instruments</option>
+      </select>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="separateStems">Separate stems offline</button>
+        <button id="playStem">Play stem</button>
+        <button id="stopStem">Stop stem</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="exportStem">Export stem WAV</button>
+        <button id="exportAllStems">Export all stems</button>
+      </div>
+      <p id="stemStatus" class="small">Load a recorded song above, then separate stems.</p>
+      <h4>Lyrics isolation</h4>
+      <p class="small">Use the vocal stem to hear the lyrics by themselves, mark each line, then copy the words into Song Studio.</p>
+      <div class="row">
+        <button id="isolateLyrics">Isolate lyrics</button>
+        <button id="markLyricLine">Mark lyric line</button>
+        <button id="exportLyricsStem">Export lyrics WAV</button>
+      </div>
+      <label for="stemLyrics">Lyrics from vocal stem</label>
+      <textarea id="stemLyrics" rows="7" placeholder="Play the lyrics stem and mark or type the words here."></textarea>
+      <div class="row" style="margin-top:10px">
+        <button id="copyStemLyrics">Copy to song lyrics</button>
+        <button id="saveStemLyrics">Save lyrics to Vaults</button>
+      </div>
+
+    </div>
+    <div class="card">
       <h3>My Songs</h3>
       <p class="small">Your song library in the studio: recents, liked songs, playlists, queue, remix, remaster, voice, radio, and publishing controls.</p>
       <div class="row">
@@ -1257,6 +1293,98 @@ $('improveSong').addEventListener('click', () => { applyRemixPreset($('remixPres
 $('remixSong').addEventListener('click', () => { applyRemixPreset('southern'); $('remixStatus').textContent = 'Remix ready with Southern Gothic beat, banjo, guitar, and drums. Press Play remix.'; setReply('Bryar remixed the song with the beat layer. Press Play remix, then Export remix WAV when it sits right.'); });
 $('exportRemix').addEventListener('click', exportRemix);
 $('saveRemixNotes').addEventListener('click', () => { if(fileBlock(remixNotes(), 'Production', '[INTERNAL]')) $('remixStatus').textContent = 'Remix notes saved to Vaults.'; });
+
+let stemBuffers = {}, stemSource = null;
+function bufferToWavStereo(buffer){
+  const ch0 = buffer.getChannelData(0); const ch1 = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : ch0;
+  const out = new DataView(new ArrayBuffer(44 + ch0.length * 4));
+  const writeStr = (off, str) => { for(let i=0;i<str.length;i++) out.setUint8(off+i, str.charCodeAt(i)); };
+  writeStr(0,'RIFF'); out.setUint32(4, 36 + ch0.length*4, true); writeStr(8,'WAVEfmt '); out.setUint32(16,16,true); out.setUint16(20,1,true); out.setUint16(22,2,true); out.setUint32(24,buffer.sampleRate,true); out.setUint32(28,buffer.sampleRate*4,true); out.setUint16(32,4,true); out.setUint16(34,16,true); writeStr(36,'data'); out.setUint32(40,ch0.length*4,true);
+  for(let i=0;i<ch0.length;i++){ const l = Math.max(-1, Math.min(1, ch0[i])); const r = Math.max(-1, Math.min(1, ch1[i])); out.setInt16(44+i*4, l*32767, true); out.setInt16(46+i*4, r*32767, true); }
+  return new Blob([out.buffer], {type:'audio/wav'});
+}
+function stemFilter(ctx, type, freq, q){
+  const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if(q) f.Q.value = q; return f;
+}
+function connectCenter(ctx, src, dest){
+  if(songBuffer.numberOfChannels < 2){ src.connect(dest); return; }
+  const split = ctx.createChannelSplitter(2); const merge = ctx.createChannelMerger(2);
+  const gl = ctx.createGain(); gl.gain.value = .5; const gr = ctx.createGain(); gr.gain.value = .5;
+  src.connect(split); split.connect(gl,0); split.connect(gr,1); gl.connect(merge,0,0); gl.connect(merge,0,1); gr.connect(merge,0,0); gr.connect(merge,0,1); merge.connect(dest);
+}
+function connectSide(ctx, src, dest){
+  if(songBuffer.numberOfChannels < 2){ src.connect(dest); return; }
+  const split = ctx.createChannelSplitter(2); const merge = ctx.createChannelMerger(2);
+  const gl = ctx.createGain(); gl.gain.value = .5; const gr = ctx.createGain(); gr.gain.value = -.5;
+  src.connect(split); split.connect(gl,0); split.connect(gr,1); gl.connect(merge,0,0); gl.connect(merge,0,1); gr.connect(merge,0,0); gr.connect(merge,0,1); merge.connect(dest);
+}
+async function renderStem(kind){
+  const seg = songSegment(); const speed = Number($('songSpeed').value) || 1;
+  const ctx = new OfflineAudioContext(2, Math.ceil(44100 * seg.dur / speed), 44100);
+  const src = ctx.createBufferSource(); src.buffer = songBuffer; src.playbackRate.value = speed;
+  const master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
+  if(kind === 'vocals'){
+    const hp = stemFilter(ctx,'highpass',250); const lp = stemFilter(ctx,'lowpass',3800); const comp = ctx.createDynamicsCompressor();
+    connectCenter(ctx, src, hp); hp.connect(lp); lp.connect(comp); comp.connect(master);
+  }else if(kind === 'instrumental'){
+    const sideGain = ctx.createGain(); sideGain.gain.value = 1.25; connectSide(ctx, src, sideGain); sideGain.connect(master);
+    const bass = stemFilter(ctx,'lowpass',180); const bg = ctx.createGain(); bg.gain.value = .55; src.connect(bass); bass.connect(bg); bg.connect(master);
+  }else if(kind === 'bass'){
+    const lp = stemFilter(ctx,'lowpass',180); const g = ctx.createGain(); g.gain.value = 1.25; src.connect(lp); lp.connect(g); g.connect(master);
+  }else if(kind === 'drums'){
+    const kick = stemFilter(ctx,'lowpass',170); const kg = ctx.createGain(); kg.gain.value = .95; src.connect(kick); kick.connect(kg); kg.connect(master);
+    const snare = stemFilter(ctx,'bandpass',1800,.7); const sg = ctx.createGain(); sg.gain.value = .55; src.connect(snare); snare.connect(sg); sg.connect(master);
+    const hats = stemFilter(ctx,'highpass',2500); const hg = ctx.createGain(); hg.gain.value = .8; src.connect(hats); hats.connect(hg); hg.connect(master);
+  }else{
+    const hp = stemFilter(ctx,'highpass',300); const lp = stemFilter(ctx,'lowpass',6500); const bp = stemFilter(ctx,'bandpass',900,.5);
+    connectSide(ctx, src, hp); hp.connect(lp); lp.connect(bp); bp.connect(master);
+  }
+  src.start(0, seg.start, seg.dur / speed);
+  return await ctx.startRendering();
+}
+async function separateStems(){
+  if(!songBuffer){ $('stemStatus').textContent = 'Load a recorded song first.'; return false; }
+  $('stemStatus').textContent = 'Separating stems offline...';
+  stemBuffers = {};
+  for(const kind of ['vocals','instrumental','bass','drums','melody']){ stemBuffers[kind] = await renderStem(kind); }
+  $('stemStatus').textContent = 'Stems ready offline: vocals, instrumental, bass, drums, and melody.';
+  setReply('Bryar separated the song offline into vocals, instrumental, bass, drums, and melody stems.');
+  return true;
+}
+function stopStem(){ if(stemSource){ try{ stemSource.stop(); }catch(e){} stemSource = null; } }
+async function playStem(){
+  const kind = $('stemSelect').value;
+  if(!stemBuffers[kind] && !(await separateStems())) return;
+  if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  stopStem(); stopRemix();
+  stemSource = audioCtx.createBufferSource(); stemSource.buffer = stemBuffers[kind]; stemSource.connect(audioCtx.destination); stemStartedAt = audioCtx.currentTime; stemSource.start();
+  $('stemStatus').textContent = 'Playing ' + kind + ' stem.';
+}
+async function exportStem(kind){
+  if(!stemBuffers[kind] && !(await separateStems())) return;
+  const base = (songFileName || 'song').replace(/\.[^.]+$/, '').replace(/[^a-z0-9]+/gi,'-').toLowerCase();
+  saveBlobFile(base + '-' + kind + '-stem.wav', bufferToWavStereo(stemBuffers[kind]));
+  $('stemStatus').textContent = kind + ' stem sent to Downloads.';
+}
+$('separateStems').addEventListener('click', separateStems);
+$('playStem').addEventListener('click', playStem);
+$('stopStem').addEventListener('click', () => { stopStem(); $('stemStatus').textContent = 'Stem stopped.'; });
+$('exportStem').addEventListener('click', () => exportStem($('stemSelect').value));
+$('exportAllStems').addEventListener('click', async () => { if(await separateStems()){ for(const kind of ['vocals','instrumental','bass','drums','melody']) await exportStem(kind); } });
+
+let stemStartedAt = 0;
+$('isolateLyrics').addEventListener('click', async () => { $('stemSelect').value = 'vocals'; await playStem(); $('stemStatus').textContent = 'Lyrics isolated on the vocal stem. Mark each line as it plays.'; });
+$('markLyricLine').addEventListener('click', () => {
+  const elapsed = stemSource && audioCtx ? Math.max(0, audioCtx.currentTime - stemStartedAt) : 0;
+  const mm = String(Math.floor(elapsed / 60)).padStart(2,'0'); const ss = String(Math.floor(elapsed % 60)).padStart(2,'0');
+  $('stemLyrics').value += ($('stemLyrics').value.trim() ? '\n' : '') + '[' + mm + ':' + ss + '] ';
+  $('stemLyrics').focus();
+});
+$('copyStemLyrics').addEventListener('click', () => { $('songLyrics').value = $('stemLyrics').value; updateSongCount(); $('stemStatus').textContent = 'Lyrics copied into Song Studio.'; });
+$('saveStemLyrics').addEventListener('click', () => { const text = 'Lyrics from recorded song\nFile: ' + (songFileName || 'none') + '\n\n' + $('stemLyrics').value; if(fileBlock(text, 'Production', '[INTERNAL]')) $('stemStatus').textContent = 'Lyrics saved to Vaults.'; });
+$('exportLyricsStem').addEventListener('click', () => exportStem('vocals'));
+
+
 
 let selectedSongId = localStorage.getItem('seraphiym_selected_song') || '';
 let currentSongId = '';
