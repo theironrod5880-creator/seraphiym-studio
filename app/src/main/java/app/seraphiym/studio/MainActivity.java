@@ -33,7 +33,9 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.widget.Toast;
 
 import android.bluetooth.BluetoothAdapter;
@@ -685,6 +687,11 @@ public class MainActivity extends Activity {
         if (getActionBar() != null) getActionBar().hide();
 
         webView = new WebView(this);
+        webView.setFitsSystemWindows(true);
+        webView.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(), insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets;
+        });
         setContentView(webView);
 
         WebSettings s = webView.getSettings();
@@ -759,7 +766,7 @@ public class MainActivity extends Activity {
 
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/index.html?v=57");
+        webView.loadUrl("file:///android_asset/index.html?v=58");
     }
 
     @Override
