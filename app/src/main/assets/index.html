@@ -249,6 +249,29 @@
   body.placement-bottom #topTabsBtn{display:none}
   .public-post{border:1px solid var(--line);border-radius:20px;padding:14px;margin:12px 0;background:rgba(255,255,255,.04)}
   .public-cover{height:150px;border-radius:18px;display:flex;align-items:flex-end;padding:12px;color:#fff;font-weight:850;text-shadow:0 2px 8px rgba(0,0,0,.7);margin:10px 0}
+  .feed-shell{padding:12px}
+  .feed-top{display:flex;justify-content:center;gap:18px;margin-bottom:8px}
+  .feed-top button{background:transparent;border:0;color:var(--muted);font-weight:850;padding:8px 2px}
+  .feed-top button.active{color:var(--text);border-bottom:3px solid #fff}
+  .stories-row{display:flex;gap:12px;overflow-x:auto;padding:10px 2px}
+  .story-chip{min-width:64px;text-align:center;background:transparent;border:0;color:var(--text)}
+  .story-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#ec4899,#7c3aed);color:#fff;font-weight:900;margin:0 auto 4px;border:2px solid #22d3ee}
+  .tiktok-feed{height:68vh;overflow-y:auto;scroll-snap-type:y mandatory;border-radius:24px;background:#000}
+  .feed-card{min-height:68vh;scroll-snap-align:start;position:relative;overflow:hidden;border-radius:24px;margin-bottom:12px;background:#111}
+  .feed-media{position:absolute;inset:0}
+  .feed-media img,.feed-media video{width:100%;height:100%;object-fit:cover}
+  .feed-gradient{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:34px;font-weight:900;color:#fff;text-shadow:0 3px 14px rgba(0,0,0,.75)}
+  .feed-shade{position:absolute;inset:0;background:linear-gradient(transparent 42%,rgba(0,0,0,.8))}
+  .feed-caption{position:absolute;left:14px;right:88px;bottom:16px;color:#fff;z-index:2}
+  .feed-caption h3{margin:6px 0}
+  .feed-rail{position:absolute;right:10px;bottom:18px;display:flex;flex-direction:column;gap:12px;z-index:2}
+  .feed-rail button{width:56px;height:56px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.25);font-size:12px}
+  .feed-rail button.active{background:#e11d48}
+  .feed-bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+  .create-plus{background:linear-gradient(90deg,#22d3ee,#fff,#f43f5e);color:#111;font-size:22px;font-weight:900}
+  .comment-box{display:flex;gap:8px;margin-top:10px}
+  .public-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .public-grid button{min-height:96px;border-radius:14px;color:#fff;text-align:left;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 
   nav,#actionTabset{display:none!important}
   main{padding-bottom:120px!important}
@@ -302,7 +325,7 @@
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.8</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.9</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="topMainTabs" aria-label="Main tabs">
@@ -1014,7 +1037,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 5.8</p>
+        <p>Seraphiym Studio 5.9</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1312,10 +1335,18 @@
     <div id="exploreNewSongs"></div>
   </section>
   <section class="tab" id="tab-public">
+    <div class="card feed-shell">
+      <div class="feed-top"><button data-feed-mode="following">Following</button><button data-feed-mode="foryou" class="active">For You</button><button data-feed-mode="friends">Friends</button></div>
+      <div class="search-pill"><span>⌕</span><input id="publicSearch" placeholder="Search posts, creators, tags"></div>
+      <div id="publicStories" class="stories-row"></div>
+      <div id="publicFeed" class="tiktok-feed"></div>
+      <div id="publicCommentBox" class="comment-box" style="display:none"><input id="publicCommentText" placeholder="Add a comment"><button id="publicCommentAdd" class="primary">Comment</button></div>
+      <div class="feed-bottom-nav"><button data-feed-mode="foryou">Home</button><button data-feed-mode="friends">Friends</button><button id="publicCreateFocus" class="create-plus">+</button><button id="publicInboxBtn">Inbox</button><button data-open="profile">Profile</button></div>
+      <p id="publicStatus" class="small">Public posts save on this device until the public server is connected.</p>
+    </div>
     <div class="card">
-      <h2>Public Works</h2>
-      <p class="small">Post creations, search public works, and open creator profiles.</p>
-      <div class="search-pill"><span>⌕</span><input id="publicSearch" placeholder="Search works, creators, tags"></div>
+      <h2>Create public post</h2>
+      <div class="row"><button data-open="picture">Photo</button><button data-open="video">Video</button><button data-open="song">Song</button><button id="publicTextFocus">Text</button></div>
       <label for="publicTitle">Post title</label>
       <input id="publicTitle" placeholder="Name your work">
       <label for="publicType">Work type</label>
@@ -1324,10 +1355,13 @@
       <textarea id="publicText" rows="4" placeholder="Tell people what you made"></textarea>
       <label for="publicTags">Tags</label>
       <input id="publicTags" placeholder="southern gothic, testimony, timeline">
-      <div class="row" style="margin-top:10px"><button class="primary" id="publishPublicWork">Post public work</button><button id="postCurrentSong">Post current song</button><button id="postCurrentVisual">Post visual prompt</button></div>
-      <p id="publicStatus" class="small">Public posts save on this device until the public server is connected.</p>
+      <label for="publicMediaFile">Photo or video for this post</label>
+      <input id="publicMediaFile" type="file" accept="image/*,video/*">
+      <p id="publicMediaStatus" class="small"></p>
+      <div class="row" style="margin-top:10px"><button class="primary" id="publishPublicWork">Post to Public Feed</button><button id="postCurrentSong">Post current song</button><button id="postCurrentVisual">Post visual prompt</button></div>
     </div>
-    <div id="publicFeed"></div>
+    <div class="card"><h3>Your public grid</h3><div id="publicProfileGrid" class="public-grid"></div></div>
+    <div class="card"><h3>Inbox</h3><div id="publicInbox"></div></div>
   </section>
   <section class="tab" id="tab-profile">
     <div class="card ai-panel"><h3>Bryar AI Profile Guide</h3><p class="small">Bryar can guide the profile, process recent songs, improve the public page, and name the next release step.</p><div class="row"><button data-ai-action="guide" data-ai-context="profile">Guide me</button><button data-ai-action="process" data-ai-context="profile">Process this</button><button data-ai-action="improve" data-ai-context="profile">Improve</button><button data-ai-action="next" data-ai-context="profile">Next step</button></div><p class="small ai-context-note" id="aiNote-profile">Bryar is present here as host, guide, processor, and assistant.</p></div>
@@ -3230,30 +3264,62 @@ if($('headerSearchBtn')) $('headerSearchBtn').addEventListener('click', () => { 
 if($('hamburgerBtn')) $('hamburgerBtn').addEventListener('click', () => { renderTopTabs(); document.body.classList.toggle('top-tabs-open'); });
 if($('topTabsClose')) $('topTabsClose').addEventListener('click', () => document.body.classList.remove('top-tabs-open'));
 if($('topMoreTabs')) $('topMoreTabs').addEventListener('click', () => { renderTopTabs(); document.body.classList.add('top-tabs-open'); });
-function starterPublicPosts(){ return catalogSongs.map((s,i) => ({id:'public-' + s.id, title:s.title, type:'Song', creator:'Praise Jah Productions', handle:'@borninthemud', text:s.style + ' · ' + (s.duration || ''), tags:'southern gothic testimony song', likes:3+i, liked:false, template:['hf-a','hf-b','hf-c','hf-d','hf-e'][i%5]})); }
-function loadPublicPosts(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_public_posts') || 'null'); return Array.isArray(list) ? list : starterPublicPosts(); }catch(e){ return starterPublicPosts(); } }
+let publicFeedMode = 'foryou';
+let pendingPublicMedia = null;
+let activePublicCommentId = '';
+const publicMediaUrls = {};
+const countedPublicViews = new Set();
+function starterPublicPosts(){ return catalogSongs.map((s,i) => ({id:'public-' + s.id, title:s.title, type:'Song', creator:'Praise Jah Productions', handle:'@borninthemud', text:s.style + ' · ' + (s.duration || ''), tags:'southern gothic testimony song', likes:3+i, liked:false, saved:false, views:25+i*17, comments:[], template:['hf-a','hf-b','hf-c','hf-d','hf-e'][i%5]})); }
+function normalizePublicPost(p){ p.likes = p.likes || 0; p.views = p.views || 0; p.comments = Array.isArray(p.comments) ? p.comments : []; p.saved = !!p.saved; p.liked = !!p.liked; return p; }
+function loadPublicPosts(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_public_posts') || 'null'); return (Array.isArray(list) ? list : starterPublicPosts()).map(normalizePublicPost); }catch(e){ return starterPublicPosts(); } }
 function savePublicPosts(list){ localStorage.setItem('seraphiym_public_posts', JSON.stringify(list)); renderPublicFeed(); }
+function loadFollowingCreators(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_following_creators') || 'null'); return Array.isArray(list) ? list : ['@borninthemud']; }catch(e){ return ['@borninthemud']; } }
+function saveFollowingCreators(list){ localStorage.setItem('seraphiym_following_creators', JSON.stringify(list)); }
+function loadPublicInbox(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_public_inbox') || '[]'); return Array.isArray(list) ? list : []; }catch(e){ return []; } }
+function addPublicInbox(text){ const list = loadPublicInbox(); list.unshift({id:'inbox-' + Date.now().toString(36), text:text, at:new Date().toISOString()}); localStorage.setItem('seraphiym_public_inbox', JSON.stringify(list.slice(0,50))); renderPublicInbox(); }
+function renderPublicInbox(){ if(!$('publicInbox')) return; const list = loadPublicInbox(); $('publicInbox').innerHTML = list.length ? list.slice(0,8).map(x => '<p class="small">' + escapeHtml(x.text) + '</p>').join('') : '<p class="small">No public inbox notes yet.</p>'; }
+function publicFeedPosts(){ const q = ($('publicSearch').value || '').toLowerCase(); const following = loadFollowingCreators(); let posts = loadPublicPosts(); if(publicFeedMode === 'following') posts = posts.filter(p => following.includes(p.handle)); if(publicFeedMode === 'friends') posts = posts.filter(p => following.includes(p.handle) || p.liked || p.saved); if(q) posts = posts.filter(p => ((p.title||'')+' '+(p.creator||'')+' '+(p.handle||'')+' '+(p.type||'')+' '+(p.text||'')+' '+(p.tags||'')).toLowerCase().includes(q)); if(publicFeedMode === 'foryou') posts.sort((a,b) => ((b.likes||0)+(b.views||0)) - ((a.likes||0)+(a.views||0))); return posts; }
+function renderPublicStories(posts){ if(!$('publicStories')) return; const creators = []; posts.forEach(p => { if(!creators.some(c => c.handle === p.handle)) creators.push(p); }); $('publicStories').innerHTML = '<button class="story-chip" id="storyCreate"><span class="story-avatar">+</span><small>Create</small></button>' + creators.map(p => '<button class="story-chip" data-story-handle="' + escapeHtml(p.handle || '') + '"><span class="story-avatar">' + escapeHtml((p.creator||'C').slice(0,1)) + '</span><small>' + escapeHtml((p.handle||p.creator||'creator').replace('@','')) + '</small></button>').join(''); const sc = $('storyCreate'); if(sc) sc.addEventListener('click', () => $('publicTitle').focus()); document.querySelectorAll('[data-story-handle]').forEach(btn => btn.addEventListener('click', () => { $('publicSearch').value = btn.dataset.storyHandle; renderPublicFeed(); })); }
+function feedMediaHtml(p){ if(p.mediaType === 'image' && p.mediaData) return '<div class="feed-media"><img src="' + p.mediaData + '" alt=""></div>'; if(p.mediaType === 'video' && publicMediaUrls[p.id]) return '<div class="feed-media"><video src="' + publicMediaUrls[p.id] + '" autoplay muted loop playsinline></video></div>'; return '<div class="feed-gradient ' + (p.template || 'hf-a') + '">' + escapeHtml(p.title || 'Untitled work') + '</div>'; }
+function renderPublicGrid(){ if(!$('publicProfileGrid')) return; const mine = loadPublicPosts().filter(p => p.handle === '@borninthemud'); $('publicProfileGrid').innerHTML = mine.length ? mine.map(p => '<button class="' + (p.template || 'hf-a') + '" data-grid-post="' + p.id + '"><strong>' + escapeHtml(p.title || 'Work') + '</strong><br><small>▶ ' + (p.views||0) + ' · ♥ ' + (p.likes||0) + '</small></button>').join('') : '<p class="small">No public posts yet.</p>'; document.querySelectorAll('[data-grid-post]').forEach(btn => btn.addEventListener('click', () => { const p = loadPublicPosts().find(x => x.id === btn.dataset.gridPost); if(p){ $('publicSearch').value = p.title; renderPublicFeed(); } })); }
 function renderPublicFeed(){
   if(!$('publicFeed')) return;
-  const q = ($('publicSearch').value || '').toLowerCase();
-  let posts = loadPublicPosts();
-  if(q) posts = posts.filter(p => ((p.title||'')+' '+(p.creator||'')+' '+(p.handle||'')+' '+(p.type||'')+' '+(p.text||'')+' '+(p.tags||'')).toLowerCase().includes(q));
-  $('publicFeed').innerHTML = posts.length ? posts.map(p => '<article class="public-post"><div class="row"><div class="profile-avatar">' + escapeHtml((p.creator||'P').slice(0,1)) + '</div><div style="flex:1"><strong>' + escapeHtml(p.creator || 'Creator') + '</strong><br><small>' + escapeHtml(p.handle || '') + ' · ' + escapeHtml(p.type || 'Work') + '</small></div><button data-public-profile="' + p.id + '">Profile</button></div><div class="public-cover ' + (p.template || 'hf-a') + '">' + escapeHtml(p.title || 'Untitled work') + '</div><p>' + escapeHtml(p.text || '') + '</p><p class="small">' + escapeHtml(p.tags || '') + '</p><div class="row"><button data-public-like="' + p.id + '">' + (p.liked ? 'Liked' : 'Like') + ' · ' + (p.likes || 0) + '</button><button data-public-share="' + p.id + '">Share</button><button data-public-save="' + p.id + '">Save to Library</button></div></article>').join('') : '<p class="small">No public works match that search.</p>';
-  document.querySelectorAll('[data-public-like]').forEach(btn => btn.addEventListener('click', () => { const list = loadPublicPosts(); const p = list.find(x => x.id === btn.dataset.publicLike); if(p){ p.liked = !p.liked; p.likes = Math.max(0,(p.likes||0) + (p.liked ? 1 : -1)); savePublicPosts(list); } }));
+  document.querySelectorAll('[data-feed-mode]').forEach(btn => btn.classList.toggle('active', btn.dataset.feedMode === publicFeedMode));
+  const posts = publicFeedPosts(); const following = loadFollowingCreators(); renderPublicStories(loadPublicPosts());
+  $('publicFeed').innerHTML = posts.length ? posts.map(p => '<article class="feed-card" data-feed-card="' + p.id + '">' + feedMediaHtml(p) + '<div class="feed-shade"></div><div class="feed-caption"><strong>' + escapeHtml(p.handle || p.creator || '@creator') + '</strong><h3>' + escapeHtml(p.title || 'Untitled work') + '</h3><p>' + escapeHtml(p.text || '') + '</p><p class="small">' + escapeHtml(p.tags || '') + '</p><p class="small">Bryar checked · <span data-view-count="' + p.id + '">' + (p.views||0) + '</span> views</p></div><div class="feed-rail"><button data-public-follow="' + p.id + '">' + (following.includes(p.handle) ? '✓' : '+') + '</button><button data-public-like="' + p.id + '" class="' + (p.liked ? 'active' : '') + '">♥<br>' + (p.likes||0) + '</button><button data-public-comment="' + p.id + '">💬<br>' + p.comments.length + '</button><button data-public-save="' + p.id + '" class="' + (p.saved ? 'active' : '') + '">Save</button><button data-public-share="' + p.id + '">Share</button></div></article>').join('') : '<p class="small">No posts in this feed yet.</p>';
+  document.querySelectorAll('[data-public-like]').forEach(btn => btn.addEventListener('click', () => { const list = loadPublicPosts(); const p = list.find(x => x.id === btn.dataset.publicLike); if(p){ p.liked = !p.liked; p.likes = Math.max(0,(p.likes||0) + (p.liked ? 1 : -1)); if(p.liked) addPublicInbox('Liked: ' + p.title); savePublicPosts(list); } }));
+  document.querySelectorAll('[data-public-comment]').forEach(btn => btn.addEventListener('click', () => { activePublicCommentId = btn.dataset.publicComment; $('publicCommentBox').style.display = 'flex'; $('publicCommentText').focus(); }));
+  document.querySelectorAll('[data-public-save]').forEach(btn => btn.addEventListener('click', () => { const list = loadPublicPosts(); const p = list.find(x => x.id === btn.dataset.publicSave); if(!p) return; p.saved = !p.saved; if(p.saved){ const sources = loadPersonalSources(); sources.unshift({id:'source-' + Date.now().toString(36), title:p.title, tags:p.tags || 'public work', text:p.creator + '\n' + p.text}); savePersonalSources(sources); addPublicInbox('Saved to Library: ' + p.title); } savePublicPosts(list); }));
   document.querySelectorAll('[data-public-share]').forEach(btn => btn.addEventListener('click', async () => { const p = loadPublicPosts().find(x => x.id === btn.dataset.publicShare); if(!p) return; const text = p.title + ' by ' + p.creator + ' — ' + p.text; try{ await navigator.clipboard.writeText(text); $('publicStatus').textContent = 'Share text copied.'; }catch(e){ $('publicStatus').textContent = text; } }));
-  document.querySelectorAll('[data-public-save]').forEach(btn => btn.addEventListener('click', () => { const p = loadPublicPosts().find(x => x.id === btn.dataset.publicSave); if(!p) return; const list = loadPersonalSources(); list.unshift({id:'source-' + Date.now().toString(36), title:p.title, tags:p.tags || 'public work', text:p.creator + '\n' + p.text}); savePersonalSources(list); $('publicStatus').textContent = 'Saved to Library: ' + p.title; }));
-  document.querySelectorAll('[data-public-profile]').forEach(btn => btn.addEventListener('click', () => openTab('profile')));
+  document.querySelectorAll('[data-public-follow]').forEach(btn => btn.addEventListener('click', () => { const p = loadPublicPosts().find(x => x.id === btn.dataset.publicFollow); if(!p) return; let list = loadFollowingCreators(); if(list.includes(p.handle)){ list = list.filter(x => x !== p.handle); addPublicInbox('Unfollowed ' + p.handle); } else { list.push(p.handle); addPublicInbox('Following ' + p.handle); } saveFollowingCreators(list); renderPublicFeed(); }));
+  if(window.IntersectionObserver){ const observer = new IntersectionObserver(entries => { entries.forEach(entry => { if(!entry.isIntersecting) return; const id = entry.target.dataset.feedCard; if(!id || countedPublicViews.has(id)) return; countedPublicViews.add(id); const list = loadPublicPosts(); const p = list.find(x => x.id === id); if(p){ p.views = (p.views||0) + 1; localStorage.setItem('seraphiym_public_posts', JSON.stringify(list)); const span = document.querySelector('[data-view-count="' + id + '"]'); if(span) span.textContent = p.views; } }); }, {root:$('publicFeed'), threshold:0.65}); document.querySelectorAll('[data-feed-card]').forEach(card => observer.observe(card)); }
+  renderPublicGrid(); renderPublicInbox();
 }
 function publishPublicPost(title,type,text,tags){
   if(!title || !text){ $('publicStatus').textContent = 'Add a title and description first.'; return; }
-  const account = loadAccountSettings(); const list = loadPublicPosts();
-  list.unshift({id:'public-' + Date.now().toString(36), title:title, type:type, creator:account.displayName || 'Praise Jah Productions', handle:'@borninthemud', text:text, tags:tags, likes:0, liked:false, template:'hf-b'});
-  savePublicPosts(list); $('publicStatus').textContent = 'Posted to Public Works: ' + title;
+  const account = loadAccountSettings(); const list = loadPublicPosts(); const id = 'public-' + Date.now().toString(36);
+  const post = {id:id, title:title, type:type, creator:account.displayName || 'Praise Jah Productions', handle:'@borninthemud', text:text, tags:tags, likes:0, liked:false, saved:false, views:0, comments:[], template:'hf-b'};
+  if(pendingPublicMedia && pendingPublicMedia.type === 'image'){ post.mediaType = 'image'; post.mediaData = pendingPublicMedia.dataUrl; }
+  if(pendingPublicMedia && pendingPublicMedia.type === 'video'){ post.mediaType = 'video'; publicMediaUrls[id] = pendingPublicMedia.url; }
+  list.unshift(post); pendingPublicMedia = null; if($('publicMediaStatus')) $('publicMediaStatus').textContent = '';
+  savePublicPosts(list); addPublicInbox('Posted: ' + title); $('publicStatus').textContent = 'Posted to Public Feed: ' + title;
 }
+function readPublicMedia(file){
+  if(!file) return;
+  if(file.type && file.type.startsWith('video/')){ pendingPublicMedia = {type:'video', url:URL.createObjectURL(file), name:file.name}; $('publicMediaStatus').textContent = 'Video ready for this post: ' + file.name; return; }
+  if(file.type && file.type.startsWith('image/')){ const url = URL.createObjectURL(file); const img = new Image(); img.onload = () => { const scale = Math.min(1, 720 / Math.max(img.width, img.height)); const canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale)); canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); pendingPublicMedia = {type:'image', dataUrl:canvas.toDataURL('image/jpeg',0.82)}; $('publicMediaStatus').textContent = 'Photo ready for this post.'; URL.revokeObjectURL(url); }; img.src = url; return; }
+  $('publicMediaStatus').textContent = 'Choose a photo or video file.';
+}
+document.querySelectorAll('[data-feed-mode]').forEach(btn => btn.addEventListener('click', () => { publicFeedMode = btn.dataset.feedMode; renderPublicFeed(); }));
 if($('publicSearch')) $('publicSearch').addEventListener('input', renderPublicFeed);
 if($('publishPublicWork')) $('publishPublicWork').addEventListener('click', () => publishPublicPost($('publicTitle').value.trim(), $('publicType').value, $('publicText').value.trim(), $('publicTags').value.trim()));
 if($('postCurrentSong')) $('postCurrentSong').addEventListener('click', () => publishPublicPost($('songTitle').value.trim() || 'New song', 'Song', ($('songStyle').value || '') + '\n' + ($('songLyrics').value || '').slice(0,500), 'song southern gothic'));
 if($('postCurrentVisual')) $('postCurrentVisual').addEventListener('click', () => publishPublicPost($('visualTitle').value.trim() || 'New visual', 'Visual', $('visualPrompt').value.trim(), 'visual video'));
+if($('publicMediaFile')) $('publicMediaFile').addEventListener('change', () => readPublicMedia($('publicMediaFile').files[0]));
+if($('publicCreateFocus')) $('publicCreateFocus').addEventListener('click', () => $('publicTitle').focus());
+if($('publicTextFocus')) $('publicTextFocus').addEventListener('click', () => $('publicText').focus());
+if($('publicInboxBtn')) $('publicInboxBtn').addEventListener('click', () => { $('publicStatus').textContent = 'Inbox is below your public grid.'; });
+if($('publicCommentAdd')) $('publicCommentAdd').addEventListener('click', () => { const text = $('publicCommentText').value.trim(); if(!text || !activePublicCommentId) return; const list = loadPublicPosts(); const p = list.find(x => x.id === activePublicCommentId); if(p){ p.comments.push({text:text, at:new Date().toISOString()}); addPublicInbox('Commented on: ' + p.title); } $('publicCommentText').value = ''; $('publicCommentBox').style.display = 'none'; savePublicPosts(list); });
 
 function updateGoogleBottom(name){
   const map = {home:'home',explore:'explore',picture:'picture',visuals:'picture',public:'public',library:'library',profile:'public',song:'home',studio:'home',video:'picture',multi:'home',ebooks:'library',vaults:'library',shortcuts:'explore',bryar:'home',plans:'public',settings:'public'};
