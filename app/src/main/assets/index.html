@@ -320,12 +320,22 @@
   .tab-nav-row{display:flex;gap:8px;margin:0 0 12px}
   .tab-nav-row button{border-radius:999px;padding:9px 14px;font-weight:800}
   #freeAdBlock{margin-top:16px}
+  #navBar{position:fixed;left:10px;right:10px;bottom:10px;z-index:130;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;background:rgba(10,8,22,.97);border:1px solid var(--line);border-radius:22px;padding:7px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+  #navBar button{border-radius:16px;padding:10px 4px;font-weight:900;font-size:13px}
+  #navBar button:disabled{opacity:.42}
+  #navBar button.active{background:var(--accent);color:#17112f}
+  #directoryPanel{display:none;position:fixed;left:10px;right:10px;bottom:86px;z-index:129;max-height:72vh;overflow:auto;background:rgba(12,8,28,.98);border:1px solid var(--line);border-radius:24px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  body.directory-open #directoryPanel{display:block}
+  .directory-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0 14px}
+  .directory-grid button{text-align:left;border-radius:16px;padding:12px;font-weight:850}
+  .directory-grid button.active{background:var(--accent);color:#17112f}
+  main{padding-bottom:96px!important}
 </style>
 </head>
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 6.2</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 6.3</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="topMainTabs" aria-label="Main tabs">
@@ -414,6 +424,20 @@
   <button data-google-tab="public"><span class="gb-icon">♡<span class="gb-badge" id="publicBadge">9+</span></span><span>Notifications</span></button>
   <button data-google-tab="library"><span class="gb-icon">◷</span><span>Activity</span></button>
 </section>
+<section id="directoryPanel" aria-label="Directory">
+  <div class="row" style="justify-content:space-between"><h3 style="margin:0">Directory</h3><button id="directoryClose">Close</button></div>
+  <p class="small">Back returns to the previous screen. Directory opens every Seraphiym window.</p>
+  <h4>Create</h4><div class="directory-grid"><button data-open="song">Song</button><button data-open="studio">Beat Studio</button><button data-open="video">Video</button><button data-open="visuals">Visuals</button><button data-open="picture">Picture</button><button data-open="multi">Multi Studio</button></div>
+  <h4>Study and sources</h4><div class="directory-grid"><button data-open="bryar">Bryar</button><button data-open="library">Library</button><button data-open="vaults">Vaults</button><button data-open="ebooks">Ebooks</button><button data-open="explore">Explore</button><button data-open="home">Home Browser</button></div>
+  <h4>Public and system</h4><div class="directory-grid"><button data-open="public">Public Feed</button><button data-open="profile">Profile</button><button data-open="shortcuts">Shortcuts</button><button data-open="plans">Plans</button><button data-open="settings">Settings</button><button data-open="home">Home</button></div>
+</section>
+<nav id="navBar" aria-label="Seraphiym navigation">
+  <button id="navBack">‹ Back</button>
+  <button id="navHome">Home</button>
+  <button id="navDirectory">Directory</button>
+  <button id="navBryar">Bryar</button>
+  <button id="navProfile">Profile</button>
+</nav>
 <main>
   <section class="tab" id="tab-bryar">
     <div class="card bryar-window">
@@ -1065,7 +1089,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 6.2</p>
+        <p>Seraphiym Studio 6.3</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1492,17 +1516,45 @@ function renderBryarQuick(){
   $('bryarQuick').innerHTML = actions.map(a => '<button data-ai-action="' + a[0] + '" data-ai-context="' + currentTab + '">' + a[1] + '</button>').join('');
   bindAiButtons();
 }
-function openTab(name){
+let navHistory = ['home'];
+let navIndex = 0;
+function updateNavBar(){
+  if($('navBack')) $('navBack').disabled = navIndex <= 0;
+  if($('navHome')) $('navHome').classList.toggle('active', currentTab === 'home');
+  if($('navBryar')) $('navBryar').classList.toggle('active', currentTab === 'bryar');
+  if($('navProfile')) $('navProfile').classList.toggle('active', currentTab === 'profile');
+  document.querySelectorAll('#directoryPanel [data-open]').forEach(b => b.classList.toggle('active', b.dataset.open === currentTab));
+}
+function goBack(){
+  if(navIndex <= 0){ openTab('home'); return; }
+  navIndex -= 1;
+  openTab(navHistory[navIndex], true);
+}
+function openTab(name, fromHistory){
   if(name === 'browser') name = 'home';
+  if(!fromHistory && name !== currentTab){
+    navHistory = navHistory.slice(0, navIndex + 1);
+    navHistory.push(name);
+    navIndex = navHistory.length - 1;
+  }
   currentTab = name;
+  document.body.classList.remove('directory-open');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
   const mainEl = document.querySelector('main'); if(mainEl) mainEl.scrollTop = 0;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('#topMainTabs button').forEach(b => b.classList.toggle('active', b.dataset.open === name));
   try{ if(typeof updateGoogleBottom === 'function') updateGoogleBottom(name); }catch(e){}
   try{ renderBryarQuick(); }catch(e){}
+  updateNavBar();
   if(name === 'ebooks' && typeof setEbookMode === 'function') setEbookMode('read');
 }
+if($('navBack')) $('navBack').addEventListener('click', goBack);
+if($('navHome')) $('navHome').addEventListener('click', () => openTab('home'));
+if($('navBryar')) $('navBryar').addEventListener('click', () => openTab('bryar'));
+if($('navProfile')) $('navProfile').addEventListener('click', () => openTab('profile'));
+if($('navDirectory')) $('navDirectory').addEventListener('click', () => document.body.classList.toggle('directory-open'));
+if($('directoryClose')) $('directoryClose').addEventListener('click', () => document.body.classList.remove('directory-open'));
+updateNavBar();
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-google-tab]'); if(g){ openTab(g.dataset.googleTab); return; }
   const o = e.target.closest('[data-open]'); if(o){ openTab(o.dataset.open); }
