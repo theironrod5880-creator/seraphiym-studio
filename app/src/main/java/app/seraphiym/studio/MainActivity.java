@@ -72,6 +72,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.io.OutputStream;
+import java.io.FileOutputStream;
+import java.io.FileInputStream;
+import java.io.File;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -410,6 +413,101 @@ public class MainActivity extends Activity {
         }
     }
 
+    public class LocalSourcesBridge {
+        private File sourceDir() {
+            File dir = new File(getFilesDir(), "seraphiym-sources");
+            if (!dir.exists()) dir.mkdirs();
+            return dir;
+        }
+        private String cleanId(String id) {
+            String value = id == null ? "source" : id.replaceAll("[^A-Za-z0-9_-]", "-");
+            return value.isEmpty() ? "source" : value;
+        }
+        private long usedBytes(File dir) {
+            long total = 0;
+            File[] files = dir.listFiles();
+            if (files == null) return 0;
+            for (File f : files) total += f.isDirectory() ? usedBytes(f) : f.length();
+            return total;
+        }
+        private int sourceCount(File dir) {
+            int count = 0;
+            File[] files = dir.listFiles();
+            if (files == null) return 0;
+            for (File f : files) if (f.getName().endsWith(".json")) count++;
+            return count;
+        }
+        @JavascriptInterface
+        public String quotaInfo(String token) {
+            if (!bridgeAllowed(token)) return "{}";
+            File dir = sourceDir();
+            long limit = 2147483648L;
+            long used = usedBytes(dir);
+            long deviceFree = 0;
+            try { deviceFree = new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes(); } catch (Exception ignored) {}
+            return "{\"used\":" + used + ",\"limit\":" + limit + ",\"free\":" + Math.max(0, limit - used) + ",\"count\":" + sourceCount(dir) + ",\"deviceFree\":" + deviceFree + "}";
+        }
+        @JavascriptInterface
+        public String saveSource(String token, String id, String title, String tags, String text) {
+            if (!bridgeAllowed(token)) return "blocked";
+            try {
+                File dir = sourceDir();
+                File file = new File(dir, cleanId(id) + ".json");
+                String body = "{\"id\":\"" + json(cleanId(id)) + "\",\"title\":\"" + json(title) + "\",\"tags\":\"" + json(tags) + "\",\"text\":\"" + json(text) + "\",\"updated\":" + System.currentTimeMillis() + "}";
+                byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+                long existing = file.exists() ? file.length() : 0;
+                if (usedBytes(dir) - existing + bytes.length > 2147483648L) return "quota-full";
+                try (FileOutputStream out = new FileOutputStream(file)) { out.write(bytes); }
+                return "saved";
+            } catch (Exception e) { return "error: " + safe(e.getMessage()); }
+        }
+        @JavascriptInterface
+        public String saveMedia(String token, String id, String name, String b64) {
+            if (!bridgeAllowed(token)) return "blocked";
+            try {
+                File dir = sourceDir();
+                byte[] bytes = Base64.decode(b64 == null ? "" : b64, Base64.DEFAULT);
+                File media = new File(dir, cleanId(id) + ".bin");
+                long existing = media.exists() ? media.length() : 0;
+                if (usedBytes(dir) - existing + bytes.length > 2147483648L) return "quota-full";
+                try (FileOutputStream out = new FileOutputStream(media)) { out.write(bytes); }
+                return saveSource(token, id, name, "media local", "Media source saved in 2 GB local source storage: " + name);
+            } catch (Exception e) { return "error: " + safe(e.getMessage()); }
+        }
+        @JavascriptInterface
+        public String listSources(String token) {
+            if (!bridgeAllowed(token)) return "[]";
+            try {
+                File dir = sourceDir();
+                File[] files = dir.listFiles();
+                if (files == null) return "[]";
+                java.util.Arrays.sort(files, (a,b) -> Long.compare(b.lastModified(), a.lastModified()));
+                StringBuilder out = new StringBuilder("[");
+                boolean first = true;
+                for (File f : files) {
+                    if (!f.getName().endsWith(".json")) continue;
+                    byte[] bytes = new byte[(int) f.length()];
+                    try (FileInputStream in = new FileInputStream(f)) { int read = in.read(bytes); if (read < 0) continue; }
+                    if (!first) out.append(",");
+                    out.append(new String(bytes, StandardCharsets.UTF_8));
+                    first = false;
+                }
+                out.append("]");
+                return out.toString();
+            } catch (Exception e) { return "[]"; }
+        }
+        @JavascriptInterface
+        public String deleteSource(String token, String id) {
+            if (!bridgeAllowed(token)) return "blocked";
+            try {
+                File dir = sourceDir();
+                new File(dir, cleanId(id) + ".json").delete();
+                new File(dir, cleanId(id) + ".bin").delete();
+                return "deleted";
+            } catch (Exception e) { return "error: " + safe(e.getMessage()); }
+        }
+    }
+
     public class StorageBridge {
         @JavascriptInterface
         public String requestStoragePermission(String token) { if (!bridgeAllowed(token)) return "blocked";
@@ -713,6 +811,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new TransferBridge(), "AndroidTransfer");
         webView.addJavascriptInterface(new ScreenshareBridge(), "AndroidScreenshare");
         webView.addJavascriptInterface(new StorageBridge(), "AndroidStorage");
+        webView.addJavascriptInterface(new LocalSourcesBridge(), "AndroidLocalSources");
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -766,7 +865,7 @@ public class MainActivity extends Activity {
 
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/index.html?v=59");
+        webView.loadUrl("file:///android_asset/index.html?v=60");
     }
 
     @Override

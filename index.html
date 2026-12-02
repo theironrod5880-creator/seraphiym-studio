@@ -325,7 +325,7 @@
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.9</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 6.0</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="topMainTabs" aria-label="Main tabs">
@@ -818,6 +818,15 @@
 
     <div class="card ai-panel"><h3>Bryar AI Study Guide</h3><p class="small">Bryar can guide study from the cards and process a question through the four-tier check.</p><div class="row"><button data-ai-action="guide" data-ai-context="library">Guide me</button><button data-ai-action="process" data-ai-context="library">Process this</button><button data-ai-action="improve" data-ai-context="library">Improve</button><button data-ai-action="next" data-ai-context="library">Next step</button></div><p class="small ai-context-note" id="aiNote-library">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
+      <h2>Offline source storage</h2>
+      <p class="small">Seraphiym reserves 2 GB of app-private local storage for sources. Bryar core, Library, Vaults, songs, ebooks, and Public Feed posts work offline. Cloud backup is a file you export and upload to your chosen cloud storage; no server key is needed.</p>
+      <p id="localStorageInfo" class="small">Checking local storage...</p>
+      <div class="row" style="margin-top:10px"><button id="refreshLocalStorage">Refresh storage</button><button id="exportLocalBackup">Export local backup</button><button id="cloudLocalBackup">Cloud backup file</button></div>
+      <label for="importLocalBackupFile">Restore local backup file</label>
+      <input id="importLocalBackupFile" type="file" accept="application/json,.json">
+      <p id="localBackupStatus" class="small"></p>
+    </div>
+    <div class="card">
       <h2>Personal Library</h2>
       <p class="small">Your public library starts with a few examples. Add sources here, or let Bryar build it from your ledger as he learns how to assist you.</p>
       <label for="personalSourceSearch">Search personal sources</label>
@@ -1037,7 +1046,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 5.9</p>
+        <p>Seraphiym Studio 6.0</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -3354,8 +3363,49 @@ const personalExamples = [
   {id:'example-study', title:'Example: Study question', tags:'example study', text:'Write a study question here. Bryar will answer from your personal sources first, then check the answer through love, wisdom, justice, and power.'}
 ];
 let currentPersonalSourceId = '';
-function loadPersonalSources(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_personal_library') || 'null'); return Array.isArray(list) ? list : personalExamples.slice(); }catch(e){ return personalExamples.slice(); } }
-function savePersonalSources(list){ localStorage.setItem('seraphiym_personal_library', JSON.stringify(list)); renderPersonalLibrary(); }
+function loadPersonalSources(){
+  if(window.AndroidLocalSources){
+    try{
+      const nativeList = JSON.parse(AndroidLocalSources.listSources(bridgeToken()) || '[]');
+      if(Array.isArray(nativeList) && nativeList.length) return nativeList;
+      const local = JSON.parse(localStorage.getItem('seraphiym_personal_library') || 'null');
+      const seed = Array.isArray(local) ? local : personalExamples.slice();
+      seed.forEach(s => AndroidLocalSources.saveSource(bridgeToken(), s.id, s.title || '', s.tags || '', s.text || ''));
+      return seed;
+    }catch(e){}
+  }
+  try{ const list = JSON.parse(localStorage.getItem('seraphiym_personal_library') || 'null'); return Array.isArray(list) ? list : personalExamples.slice(); }catch(e){ return personalExamples.slice(); }
+}
+function savePersonalSources(list){
+  localStorage.setItem('seraphiym_personal_library', JSON.stringify(list));
+  if(window.AndroidLocalSources){
+    try{
+      const existing = JSON.parse(AndroidLocalSources.listSources(bridgeToken()) || '[]');
+      const ids = new Set(list.map(s => s.id));
+      existing.forEach(s => { if(!ids.has(s.id)) AndroidLocalSources.deleteSource(bridgeToken(), s.id); });
+      list.forEach(s => AndroidLocalSources.saveSource(bridgeToken(), s.id, s.title || '', s.tags || '', s.text || ''));
+    }catch(e){}
+  }
+  renderPersonalLibrary(); renderLocalStorageInfo();
+}
+function formatBytes(n){ if(n >= 1073741824) return (n/1073741824).toFixed(2) + ' GB'; if(n >= 1048576) return (n/1048576).toFixed(1) + ' MB'; if(n >= 1024) return (n/1024).toFixed(1) + ' KB'; return n + ' B'; }
+function renderLocalStorageInfo(){
+  if(!$('localStorageInfo')) return;
+  if(window.AndroidLocalSources){
+    try{ const info = JSON.parse(AndroidLocalSources.quotaInfo(bridgeToken()) || '{}'); $('localStorageInfo').textContent = 'Local sources: ' + (info.count || 0) + ' · Used ' + formatBytes(info.used || 0) + ' of 2 GB · Free in app reserve ' + formatBytes(info.free || 0) + ' · Device free ' + formatBytes(info.deviceFree || 0) + '. Offline ready.'; return; }catch(e){}
+  }
+  $('localStorageInfo').textContent = 'Web preview storage is limited. In the APK, sources use the 2 GB app-private reserve.';
+}
+function exportLocalSourcesBackup(cloud){
+  const data = {app:'Seraphiym Studio', version:'6.0', created:new Date().toISOString(), sources:loadPersonalSources()};
+  saveTextFile(cloud ? 'seraphiym-cloud-backup-sources.json' : 'seraphiym-local-sources-backup.json', JSON.stringify(data, null, 2));
+  $('localBackupStatus').textContent = cloud ? 'Cloud backup file exported. Upload it to your chosen cloud storage.' : 'Local backup exported to Downloads.';
+}
+async function importLocalSourcesBackup(file){
+  if(!file) return;
+  try{ const obj = JSON.parse(await file.text()); const sources = Array.isArray(obj) ? obj : obj.sources; if(!Array.isArray(sources)) throw new Error('No sources in backup'); if(!confirm('Restore ' + sources.length + ' sources? This replaces the Personal Library on this device.')) return; savePersonalSources(sources); $('localBackupStatus').textContent = 'Restored ' + sources.length + ' sources.'; }
+  catch(e){ $('localBackupStatus').textContent = 'Backup could not be restored: ' + e.message; }
+}
 function personalSummary(){ return loadPersonalSources().map(s => s.title + ' [' + (s.tags || '') + ']').join('; ').slice(0,700); }
 function renderPersonalLibrary(){
   const q = ($('personalSourceSearch') ? $('personalSourceSearch').value : '').toLowerCase();
@@ -3413,7 +3463,7 @@ async function pullWebSource(){
 async function readSourceFile(file, origin){
   if(!file) return;
   const name = file.name || 'Imported source';
-  if(file.type && file.type.startsWith('image/')){ saveBlobFile(name, file); addImportedSource(name, 'Image source saved to Downloads from ' + origin + ': ' + name, origin + ' image'); return; }
+  if(file.type && file.type.startsWith('image/')){ if(window.AndroidLocalSources){ const id = 'media-' + Date.now().toString(36); const buf = await file.arrayBuffer(); let binary = ''; const bytes = new Uint8Array(buf); for(let i=0;i<bytes.length;i+=8192) binary += String.fromCharCode.apply(null, bytes.subarray(i,i+8192)); const result = AndroidLocalSources.saveMedia(bridgeToken(), id, name, btoa(binary)); addImportedSource(name, result === 'saved' ? 'Image source saved in 2 GB local source storage from ' + origin + ': ' + name : 'Image source storage result: ' + result, origin + ' image local'); } else { saveBlobFile(name, file); addImportedSource(name, 'Image source saved to Downloads from ' + origin + ': ' + name, origin + ' image'); } return; }
   try{ const text = await file.text(); addImportedSource(name, file.type && file.type.includes('html') ? htmlToText(text) : text, origin + ' imported'); }
   catch(e){ $('sourceImportStatus').textContent='That file could not be read as a source here.'; }
 }
@@ -3465,6 +3515,11 @@ function pollStorageScan(){
     if(tries > 60 || status.startsWith('error') || status === 'permission-needed') clearInterval(timer);
   }, 1000);
 }
+if($('refreshLocalStorage')) $('refreshLocalStorage').addEventListener('click', renderLocalStorageInfo);
+if($('exportLocalBackup')) $('exportLocalBackup').addEventListener('click', () => exportLocalSourcesBackup(false));
+if($('cloudLocalBackup')) $('cloudLocalBackup').addEventListener('click', () => exportLocalSourcesBackup(true));
+if($('importLocalBackupFile')) $('importLocalBackupFile').addEventListener('change', () => importLocalSourcesBackup($('importLocalBackupFile').files[0]));
+renderLocalStorageInfo();
 $('requestStoragePermission').addEventListener('click', () => { if(window.AndroidStorage){ AndroidStorage.requestStoragePermission(bridgeToken()); $('storageScanStatus').textContent='Choose the storage folder Bryar may scan. Nothing is scanned until you grant it.'; } else $('storageScanStatus').textContent='Storage permission works inside the APK.'; });
 $('scanStorageMaterials').addEventListener('click', () => { if(window.AndroidStorage){ const result = AndroidStorage.startStorageScan(bridgeToken()); $('storageScanStatus').textContent = result === 'permission-needed' ? 'Grant a storage folder first.' : 'Scanning in the background...'; if(result !== 'permission-needed') pollStorageScan(); } else $('storageScanStatus').textContent='Storage scan works inside the APK.'; });
 $('deleteDuplicateMaterials').addEventListener('click', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then review duplicates.'; return; } const dups = (storageScanData.files || []).filter(f => f.duplicate); if(!dups.length){ $('storageScanStatus').textContent='No duplicates to delete.'; return; } if(!confirm('Delete ' + dups.length + ' duplicate copies? The first copy of each file stays.')) return; let done = 0; dups.forEach(f => { if(AndroidStorage.deleteDocument(bridgeToken(), f.documentId) === 'deleted') done++; }); $('storageScanStatus').textContent='Deleted ' + done + ' duplicate copies. Scan again to refresh.'; storageScanData = null; renderStorageScan(); });
