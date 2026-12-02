@@ -721,7 +721,7 @@ public class MainActivity extends Activity {
 
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/index.html?v=54");
+        webView.loadUrl("file:///android_asset/index.html?v=55");
     }
 
     @Override
