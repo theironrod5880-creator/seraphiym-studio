@@ -29,6 +29,7 @@ import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -72,6 +73,8 @@ import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private WebView webView;
+    private final String bridgeToken = UUID.randomUUID().toString();
+    private volatile String transferCode = "";
     private ValueCallback<Uri[]> fileCallback;
     private volatile String receivedSource = "";
     private volatile String transferStatus = "idle";
@@ -88,7 +91,7 @@ public class MainActivity extends Activity {
 
     public class Saver {
         @JavascriptInterface
-        public void saveBase64(String name, String b64) {
+        public void saveBase64(String token, String name, String b64) { if (!bridgeAllowed(token)) return;
             try {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
                 ContentValues cv = new ContentValues();
@@ -125,7 +128,7 @@ public class MainActivity extends Activity {
 
     public class RingtoneBridge {
         @JavascriptInterface
-        public String setRingtone(String name, String b64) {
+        public String setRingtone(String token, String name, String b64) { if (!bridgeAllowed(token)) return "blocked";
             try {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
                 String safeName = (name == null || name.trim().isEmpty()) ? "Seraphiym Ringtone" : name.trim();
@@ -170,7 +173,7 @@ public class MainActivity extends Activity {
 
     public class WallpaperBridge {
         @JavascriptInterface
-        public void setWallpaper(String b64) {
+        public void setWallpaper(String token, String b64) { if (!bridgeAllowed(token)) return;
             try {
                 byte[] data = Base64.decode(b64, Base64.DEFAULT);
                 Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
@@ -202,7 +205,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String startWifiReceive() {
+        public String startWifiReceive(String token) { if (!bridgeAllowed(token)) return "blocked"; transferCode = String.valueOf(100000 + (int)(Math.random() * 900000));
             stopWifiReceive();
             transferStatus = "wifi-listening";
             new Thread(() -> {
@@ -219,7 +222,17 @@ public class MainActivity extends Activity {
                         raw.append(buf, 0, n);
                         if (raw.length() > 200000) break;
                     }
-                    String body = raw.toString();
+                    String rawText = raw.toString();
+                    boolean codeOk = rawText.contains("code=" + transferCode) || rawText.contains("X-Seraphiym-Code: " + transferCode);
+                    if (!codeOk) {
+                        transferStatus = "wifi-rejected";
+                        OutputStream reject = socket.getOutputStream();
+                        reject.write("HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain\r\n\r\nCode required".getBytes(StandardCharsets.UTF_8));
+                        reject.flush();
+                        socket.close();
+                        return;
+                    }
+                    String body = rawText;
                     int split = body.indexOf("\r\n\r\n");
                     if (split >= 0) body = body.substring(split + 4);
                     if (body.contains("text=")) {
@@ -240,7 +253,7 @@ public class MainActivity extends Activity {
                 }
             }).start();
             String ip = getWifiAddress();
-            return ip.isEmpty() ? "http://phone-ip:8765/source" : "http://" + ip + ":8765/source";
+            return (ip.isEmpty() ? "http://phone-ip:8765/source" : "http://" + ip + ":8765/source") + " code " + transferCode;
         }
 
         @JavascriptInterface
@@ -250,7 +263,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String openBluetoothPairing() {
+        public String openBluetoothPairing(String token) { if (!bridgeAllowed(token)) return "blocked";
             if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN}, 21));
                 return "permission-requested";
@@ -260,7 +273,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String startBluetoothReceive() {
+        public String startBluetoothReceive(String token) { if (!bridgeAllowed(token)) return "blocked";
             if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN}, 21));
                 return "permission-requested";
@@ -295,7 +308,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getReceivedSource() {
+        public String getReceivedSource(String token) { if (!bridgeAllowed(token)) return "";
             String value = receivedSource;
             receivedSource = "";
             return value;
@@ -307,7 +320,7 @@ public class MainActivity extends Activity {
 
     public class ScreenshareBridge {
         @JavascriptInterface
-        public String startScreenshare() {
+        public String startScreenshare(String token) { if (!bridgeAllowed(token)) return "blocked";
             screenCaptureStatus = "requested";
             runOnUiThread(() -> {
                 MediaProjectionManager manager = (MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
@@ -317,7 +330,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getScreenCapture() {
+        public String getScreenCapture(String token) { if (!bridgeAllowed(token)) return "";
             String value = screenCaptureBase64;
             screenCaptureBase64 = "";
             return value;
@@ -397,7 +410,7 @@ public class MainActivity extends Activity {
 
     public class StorageBridge {
         @JavascriptInterface
-        public String requestStoragePermission() {
+        public String requestStoragePermission(String token) { if (!bridgeAllowed(token)) return "blocked";
             runOnUiThread(() -> {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
@@ -408,12 +421,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getStoragePermission() {
+        public String getStoragePermission(String token) { if (!bridgeAllowed(token)) return "blocked";
             return storageTreeUri == null ? "none" : storageTreeUri.toString();
         }
 
         @JavascriptInterface
-        public String startStorageScan() {
+        public String startStorageScan(String token) { if (!bridgeAllowed(token)) return "blocked";
             if (storageTreeUri == null) {
                 storageScanStatus = "permission-needed";
                 return "permission-needed";
@@ -462,10 +475,10 @@ public class MainActivity extends Activity {
         public String getStorageScanStatus() { return storageScanStatus; }
 
         @JavascriptInterface
-        public String getStorageScanResult() { return storageScanResult; }
+        public String getStorageScanResult(String token) { return bridgeAllowed(token) ? storageScanResult : "{}"; }
 
         @JavascriptInterface
-        public String deleteDocument(String documentId) {
+        public String deleteDocument(String token, String documentId) { if (!bridgeAllowed(token)) return "blocked";
             if (storageTreeUri == null) return "permission-needed";
             try {
                 Uri docUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, documentId);
@@ -477,7 +490,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String organizeDocument(String documentId, String parentId, String category) {
+        public String organizeDocument(String token, String documentId, String parentId, String category) { if (!bridgeAllowed(token)) return "blocked";
             if (storageTreeUri == null) return "permission-needed";
             try {
                 String folderName = "ledger".equals(category) ? "Seraphiym Ledger" : "Seraphiym Library";
@@ -556,7 +569,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String readMediaDataUrl(String documentId) {
+        public String readMediaDataUrl(String token, String documentId) { if (!bridgeAllowed(token)) return "blocked";
             if (storageTreeUri == null) return "permission-needed";
             try {
                 Uri docUri = DocumentsContract.buildDocumentUriUsingTree(storageTreeUri, documentId);
@@ -584,7 +597,7 @@ public class MainActivity extends Activity {
 
     public class Permissions {
         @JavascriptInterface
-        public String requestMic() {
+        public String requestMic(String token) { if (!bridgeAllowed(token)) return "blocked";
             if (Build.VERSION.SDK_INT < 23) return "granted";
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) return "granted";
             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 7));
@@ -597,7 +610,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String requestCamera() {
+        public String requestCamera(String token) { if (!bridgeAllowed(token)) return "blocked";
             if (Build.VERSION.SDK_INT < 23) return "granted";
             if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) return "granted";
             runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 8));
@@ -612,7 +625,7 @@ public class MainActivity extends Activity {
 
     public class SystemBridge {
         @JavascriptInterface
-        public String getSystemInfo() {
+        public String getSystemInfo(String token) { if (!bridgeAllowed(token)) return "{}";
             try {
                 Intent batt = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
                 int level = batt != null ? batt.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) : -1;
@@ -662,6 +675,8 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean bridgeAllowed(String token) { return token != null && token.equals(bridgeToken); }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -681,6 +696,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccessFromFileURLs(false);
         s.setAllowUniversalAccessFromFileURLs(false);
         s.setSafeBrowsingEnabled(true);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         webView.addJavascriptInterface(new Saver(), "AndroidSaver");
         webView.addJavascriptInterface(new SystemBridge(), "AndroidSystem");
@@ -690,7 +706,25 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new TransferBridge(), "AndroidTransfer");
         webView.addJavascriptInterface(new ScreenshareBridge(), "AndroidScreenshare");
         webView.addJavascriptInterface(new StorageBridge(), "AndroidStorage");
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl() != null ? request.getUrl().toString() : "";
+                if (!request.isForMainFrame()) return false;
+                if (url.startsWith("file:///android_asset/") || url.equals("about:blank")) return false;
+                if (url.startsWith("https://") || url.startsWith("http://")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {}
+                }
+                return true;
+            }
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                if (url != null && url.startsWith("file:///android_asset/index.html")) {
+                    view.evaluateJavascript("window.__seraphiymBridgeToken='" + bridgeToken + "';", null);
+                }
+            }
+        });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
@@ -725,7 +759,7 @@ public class MainActivity extends Activity {
 
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/index.html?v=56");
+        webView.loadUrl("file:///android_asset/index.html?v=57");
     }
 
     @Override

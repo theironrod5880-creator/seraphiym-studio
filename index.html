@@ -302,7 +302,7 @@
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.6</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.7</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="topMainTabs" aria-label="Main tabs">
@@ -456,7 +456,7 @@
         <button data-url="https://github.com/theironrod5880-creator">GitHub</button>
         <button data-url="https://suno.com">Suno</button>
       </div>
-      <iframe id="browserFrame" title="Browser window" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <iframe id="browserFrame" title="Browser window" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe>
       <p class="small">Some sites refuse to open inside other apps. If a page stays blank, open it in the phone browser.</p>
     </div>
     <div class="home-promo"><div><h3>Visuals: Set your sound in motion.</h3><p>Turn any song into videos that move with the music.</p></div><button data-open="visuals">Try Now</button></div>
@@ -1014,7 +1014,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 5.6</p>
+        <p>Seraphiym Studio 5.7</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1077,6 +1077,16 @@
       <select id="layoutPresetSelect"><option value="custom">Custom</option><option value="creator">Creator preset</option><option value="study">Study preset</option><option value="simple">Simple preset</option></select>
       <div class="row" style="margin-top:10px"><button class="primary" id="saveLayoutOptions">Save layout options</button><button id="resetLayoutOptions">Reset layout options</button></div>
       <p id="layoutOptionsStatus" class="small">Layout options save on this device.</p>
+    </div>
+    <div class="card">
+      <h3>Backup and restore</h3>
+      <p class="small">Export a backup of saved Seraphiym work on this device. Add a passphrase to encrypt it. Keep backup files private.</p>
+      <label for="backupPassphrase">Backup passphrase (optional)</label>
+      <input id="backupPassphrase" type="password" autocomplete="off">
+      <div class="row" style="margin-top:10px"><button class="primary" id="exportBackup">Export backup</button></div>
+      <label for="importBackupFile">Restore backup file</label>
+      <input id="importBackupFile" type="file" accept="application/json,.json">
+      <p id="backupStatus" class="small"></p>
     </div>
     <div class="card">
       <h3>Ringtone maker</h3>
@@ -1227,7 +1237,7 @@
   <section class="tab" id="tab-visuals">
     <div class="card ai-panel"><h3>Bryar AI Visuals Guide</h3><p class="small">Bryar can guide the visual, process the prompt, improve the frame plan, and name the export step.</p><div class="row"><button data-ai-action="guide" data-ai-context="visuals">Guide me</button><button data-ai-action="process" data-ai-context="visuals">Process this</button><button data-ai-action="improve" data-ai-context="visuals">Improve</button><button data-ai-action="next" data-ai-context="visuals">Next step</button></div><p class="small ai-context-note" id="aiNote-visuals">Bryar is present here as host, guide, processor, and assistant.</p></div>
     <div class="card">
-      <h2>Visuals</h2>
+      <h2>Visuals</h2><p class="small">Local canvas visuals in this build. Server AI visuals connect later.</p>
       <div class="row">
         <button id="visualImageMode">Image</button>
         <button class="primary" id="visualVideoMode">Video</button>
@@ -1347,7 +1357,9 @@ if(!deviceId){ deviceId = 'dev-' + Math.random().toString(36).slice(2) + Date.no
 
 function todayKey(){ return new Date().toISOString().slice(0,10); }
 function getPlan(){ return localStorage.getItem('seraphiym_plan') || 'free'; }
-function getServer(){ return (localStorage.getItem('seraphiym_server') || '').replace(/\/$/, ''); }
+function bridgeToken(){ return window.__seraphiymBridgeToken || ''; }
+function isAllowedServerUrl(value){ if(!value) return true; try{ const u = new URL(value); return u.protocol === 'https:' || (u.protocol === 'http:' && ['localhost','127.0.0.1','::1'].includes(u.hostname)); }catch(e){ return false; } }
+function getServer(){ const value = (localStorage.getItem('seraphiym_server') || '').replace(/\/$/, ''); return isAllowedServerUrl(value) ? value : ''; }
 function getUsage(){
   try{
     const u = JSON.parse(localStorage.getItem('seraphiym_usage') || '{}');
@@ -1515,7 +1527,7 @@ function bytesToBase64(bytes){
 function saveBlobFile(name, blob){
   blob.arrayBuffer().then(buf => {
     const b64 = bytesToBase64(new Uint8Array(buf));
-    if(window.AndroidSaver && AndroidSaver.saveBase64){ AndroidSaver.saveBase64(name, b64); }
+    if(window.AndroidSaver && AndroidSaver.saveBase64){ AndroidSaver.saveBase64(bridgeToken(), name, b64); }
     else{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
   });
 }
@@ -1584,7 +1596,7 @@ function saveVoiceBlob(blob){
 }
 async function startVoice(){
   if(window.AndroidPermissions && AndroidPermissions.requestMic){
-    const r = AndroidPermissions.requestMic();
+    const r = AndroidPermissions.requestMic(bridgeToken());
     if(r === 'requested'){ setVoiceStatus('Allow microphone permission, then tap Start voice again.'); return; }
   }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1625,7 +1637,7 @@ $('stopVoice').addEventListener('click', stopVoice);
 function phoneStatusText(){
   if(window.AndroidSystem && AndroidSystem.getSystemInfo){
     try{
-      const s = JSON.parse(AndroidSystem.getSystemInfo());
+      const s = JSON.parse(AndroidSystem.getSystemInfo(bridgeToken()));
       if(s.error) return 'Phone status error: ' + s.error;
       const gb = n => (Number(n) / 1073741824).toFixed(1) + ' GB';
       return s.maker + ' ' + s.model + ' · Android ' + s.android + ' · Battery ' + s.battery + '% · ' + s.network + ' · Storage free ' + gb(s.storageFree) + ' of ' + gb(s.storageTotal);
@@ -1791,7 +1803,7 @@ function playPlaylistItem(index){
   const item = list[playerPlaylistIndex]; renderPlayerPlaylist();
 
   $('playerTitle').textContent = item.title;
-  if(item.documentId && window.AndroidStorage){ const dataUrl = AndroidStorage.readMediaDataUrl(item.documentId); if(dataUrl && dataUrl.startsWith('data:')) item.dataUrl = dataUrl; else { playerSetStatus(dataUrl === 'too-large' ? 'That file is too large to load in the player. Add it from device files instead.' : 'Could not read that scanned file.'); return true; } }
+  if(item.documentId && window.AndroidStorage){ const dataUrl = AndroidStorage.readMediaDataUrl(bridgeToken(), item.documentId); if(dataUrl && dataUrl.startsWith('data:')) item.dataUrl = dataUrl; else { playerSetStatus(dataUrl === 'too-large' ? 'That file is too large to load in the player. Add it from device files instead.' : 'Could not read that scanned file.'); return true; } }
   if(item.url || item.dataUrl){
     if(item.type === 'video'){ $('playerMode').value = 'video'; openTab('video'); const v = $('videoPreview'); v.src = item.url || item.dataUrl; v.style.display = 'block'; v.volume = Math.min(1, Number($('playerVolume').value)); v.play(); }
     else { $('playerMode').value = 'song'; const a = $('playlistAudio'); a.src = item.url || item.dataUrl; a.volume = Math.min(1, Number($('playerVolume').value)); a.play(); }
@@ -1810,12 +1822,12 @@ function addScannedMediaToPlaylist(){
 }
 function scanMediaForPlayer(){
   if(!window.AndroidStorage){ playerSetStatus('Audio/video scan works inside the APK.'); return; }
-  const result = AndroidStorage.startStorageScan();
-  if(result === 'permission-needed'){ AndroidStorage.requestStoragePermission(); playerSetStatus('Choose the storage folder to scan. Tap Scan audio/video again after granting it.'); return; }
+  const result = AndroidStorage.startStorageScan(bridgeToken());
+  if(result === 'permission-needed'){ AndroidStorage.requestStoragePermission(bridgeToken()); playerSetStatus('Choose the storage folder to scan. Tap Scan audio/video again after granting it.'); return; }
   playerSetStatus('Scanning for audio and video...');
   const timer = setInterval(() => {
     const status = AndroidStorage.getStorageScanStatus();
-    if(status === 'ready'){ clearInterval(timer); try{ storageScanData = JSON.parse(AndroidStorage.getStorageScanResult()); }catch(e){ storageScanData = null; } renderStorageScan(); addScannedMediaToPlaylist(); }
+    if(status === 'ready'){ clearInterval(timer); try{ storageScanData = JSON.parse(AndroidStorage.getStorageScanResult(bridgeToken())); }catch(e){ storageScanData = null; } renderStorageScan(); addScannedMediaToPlaylist(); }
     else if(status.startsWith('error')){ clearInterval(timer); playerSetStatus('Scan: ' + status); }
   }, 700);
 }
@@ -2513,7 +2525,7 @@ $('exportFrame').addEventListener('click', () => {
 let cameraStream = null, cameraRecorder = null, cameraChunks = [], recordedVideoBlob = null;
 function requestCameraPermission(statusId){
   if(window.AndroidPermissions && AndroidPermissions.requestCamera){
-    const r = AndroidPermissions.requestCamera();
+    const r = AndroidPermissions.requestCamera(bridgeToken());
     if(r === 'requested'){ $(statusId).textContent = 'Allow camera permission, then tap the camera button again.'; return false; }
   }
   return true;
@@ -2618,7 +2630,7 @@ $('brightness').addEventListener('input', drawPic);
 $('contrast').addEventListener('input', drawPic);
 $('downloadPic').addEventListener('click', () => {
   const data = $('picCanvas').toDataURL('image/png');
-  if(window.AndroidSaver && AndroidSaver.saveBase64){ AndroidSaver.saveBase64('seraphiym-picture.png', data.split(',')[1]); $('picStatus').textContent = 'Sent to Downloads.'; }
+  if(window.AndroidSaver && AndroidSaver.saveBase64){ AndroidSaver.saveBase64(bridgeToken(), 'seraphiym-picture.png', data.split(',')[1]); $('picStatus').textContent = 'Sent to Downloads.'; }
   else{ const a = document.createElement('a'); a.href = data; a.download = 'seraphiym-picture.png'; a.click(); }
 });
 
@@ -2755,7 +2767,7 @@ $('saveRingtone').addEventListener('click', async () => {
   const name = $('ringtoneName').value.trim() || 'Seraphiym Ringtone';
   if(window.AndroidRingtone && AndroidRingtone.setRingtone){
     const reader = new FileReader();
-    reader.onload = () => { const result = AndroidRingtone.setRingtone(name, String(reader.result).split(',')[1]); $('ringtoneStatus').textContent = result === 'set' ? 'Ringtone set on the phone.' : result === 'permission' ? 'Ringtone saved. Allow modify system settings, then tap Save / set ringtone again.' : 'Ringtone failed: ' + result; };
+    reader.onload = () => { const result = AndroidRingtone.setRingtone(bridgeToken(), name, String(reader.result).split(',')[1]); $('ringtoneStatus').textContent = result === 'set' ? 'Ringtone set on the phone.' : result === 'permission' ? 'Ringtone saved. Allow modify system settings, then tap Save / set ringtone again.' : 'Ringtone failed: ' + result; };
     reader.readAsDataURL(ringtoneBlob);
   }else{ saveBlobFile(name.replace(/[^a-z0-9]+/gi,'-').toLowerCase() + '.wav', ringtoneBlob); $('ringtoneStatus').textContent = 'Ringtone saved to Downloads.'; }
 });
@@ -2778,6 +2790,14 @@ $('turnOffAdminMode').addEventListener('click', () => { localStorage.setItem('se
 $('openAdminPage').addEventListener('click', () => { openTab('plans'); showAccountPage('admin'); });
 $('settingsResetUsage').addEventListener('click', () => { setUsage({date:todayKey(), count:0}); renderAccountPages(); $('adminModeStatus').textContent = "Today's usage reset."; });
 $('settingsExportSettings').addEventListener('click', () => { const data = {account:loadAccountSettings(), plan:getPlan(), server:getServer(), usage:getUsage(), adminMode:adminModeOn(), wallpaper:localStorage.getItem('seraphiym_wallpaper') ? 'set' : 'default'}; saveTextFile('seraphiym-settings-export.json', JSON.stringify(data, null, 2)); $('adminModeStatus').textContent = 'Settings exported. No API key included.'; });
+function backupData(){ const data = {}; for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(k && k.startsWith('seraphiym_') && k !== 'seraphiym_device_id') data[k] = localStorage.getItem(k); } return data; }
+function bytesToB64(bytes){ let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s); }
+function b64ToBytes(b64){ const s = atob(b64); const out = new Uint8Array(s.length); for(let i=0;i<s.length;i++) out[i] = s.charCodeAt(i); return out; }
+async function backupKey(pass,salt){ const enc = new TextEncoder(); const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({name:'PBKDF2', salt:salt, iterations:120000, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']); }
+async function exportBackup(){ const pass = $('backupPassphrase').value; const payload = {app:'Seraphiym Studio', version:'5.7', created:new Date().toISOString(), data:backupData()}; const text = JSON.stringify(payload); if(pass){ if(!window.crypto || !crypto.subtle){ $('backupStatus').textContent = 'Encryption is not available in this browser view. Backup not exported.'; return; } const salt = crypto.getRandomValues(new Uint8Array(16)); const iv = crypto.getRandomValues(new Uint8Array(12)); const key = await backupKey(pass,salt); const cipher = await crypto.subtle.encrypt({name:'AES-GCM', iv:iv}, key, new TextEncoder().encode(text)); saveTextFile('seraphiym-backup-encrypted.json', JSON.stringify({app:'Seraphiym Studio', version:'5.7', encrypted:true, salt:bytesToB64(salt), iv:bytesToB64(iv), data:bytesToB64(new Uint8Array(cipher))}, null, 2)); $('backupStatus').textContent = 'Encrypted backup exported. Keep the passphrase safe.'; } else { saveTextFile('seraphiym-backup.json', JSON.stringify({app:'Seraphiym Studio', version:'5.7', encrypted:false, data:payload.data}, null, 2)); $('backupStatus').textContent = 'Backup exported. This file contains your saved work; keep it private.'; } }
+async function importBackup(file){ if(!file) return; try{ const obj = JSON.parse(await file.text()); let data = obj.data; if(obj.encrypted){ const pass = $('backupPassphrase').value; if(!pass){ $('backupStatus').textContent = 'Enter the backup passphrase, then choose the file again.'; return; } const key = await backupKey(pass, b64ToBytes(obj.salt)); const plain = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64ToBytes(obj.iv)}, key, b64ToBytes(obj.data)); data = JSON.parse(new TextDecoder().decode(plain)).data; } if(!data || typeof data !== 'object') throw new Error('No backup data'); if(!confirm('Restore this backup? It replaces saved Seraphiym work on this device.')) return; const oldKeys = []; for(let i=0;i<localStorage.length;i++){ const k = localStorage.key(i); if(k && k.startsWith('seraphiym_') && k !== 'seraphiym_device_id') oldKeys.push(k); } oldKeys.forEach(k => localStorage.removeItem(k)); Object.entries(data).forEach(([k,v]) => { if(k.startsWith('seraphiym_') && k !== 'seraphiym_device_id') localStorage.setItem(k, String(v)); }); $('backupStatus').textContent = 'Backup restored. Reloading...'; setTimeout(() => location.reload(), 600); }catch(e){ $('backupStatus').textContent = 'Backup could not be restored: ' + e.message; } }
+if($('exportBackup')) $('exportBackup').addEventListener('click', exportBackup);
+if($('importBackupFile')) $('importBackupFile').addEventListener('change', () => importBackup($('importBackupFile').files[0]));
 applyWallpaper(); renderBasicAccount(); renderAdminMode();
 
 
@@ -3184,7 +3204,7 @@ if($('chooseWallpaperPhoto')) $('chooseWallpaperPhoto').addEventListener('click'
 if($('takeWallpaperPhoto')) $('takeWallpaperPhoto').addEventListener('click', () => $('wallpaperCameraFile').click());
 if($('wallpaperCameraFile')) $('wallpaperCameraFile').addEventListener('change', () => { const f = $('wallpaperCameraFile').files[0]; if(!f) return; const dt = new DataTransfer(); dt.items.add(f); $('wallpaperFile').files = dt.files; $('wallpaperFile').dispatchEvent(new Event('change')); });
 if($('usePictureWallpaper')) $('usePictureWallpaper').addEventListener('click', () => { const c = $('pictureCanvas'); if(!c){ $('wallpaperStatus').textContent = 'Open Picture first.'; return; } localStorage.setItem('seraphiym_wallpaper', JSON.stringify({type:'image', value:c.toDataURL('image/jpeg', .85)})); applyWallpaper(); $('wallpaperStatus').textContent = 'Picture editor image set as app wallpaper.'; });
-if($('setPhoneWallpaper')) $('setPhoneWallpaper').addEventListener('click', () => { const data = wallpaperDataUrl(); if(window.AndroidWallpaper && AndroidWallpaper.setWallpaper){ AndroidWallpaper.setWallpaper(data.split(',')[1]); $('wallpaperStatus').textContent = 'Phone wallpaper sent to Android.'; } else { $('wallpaperStatus').textContent = 'Phone wallpaper setting works inside the APK.'; } });
+if($('setPhoneWallpaper')) $('setPhoneWallpaper').addEventListener('click', () => { const data = wallpaperDataUrl(); if(window.AndroidWallpaper && AndroidWallpaper.setWallpaper){ AndroidWallpaper.setWallpaper(bridgeToken(), data.split(',')[1]); $('wallpaperStatus').textContent = 'Phone wallpaper sent to Android.'; } else { $('wallpaperStatus').textContent = 'Phone wallpaper setting works inside the APK.'; } });
 
 function applyProfilePicture(){
   const pic = localStorage.getItem('seraphiym_profile_picture') || '';
@@ -3252,8 +3272,10 @@ applyProfilePicture(); renderTopTabs(); renderPublicFeed();
 renderExplore(); renderLibraryTemplate(); renderProfile();
 
 $('saveSettings').addEventListener('click', () => {
+  const serverValue = $('serverUrl').value.trim().replace(/\/$/, '');
+  if(!isAllowedServerUrl(serverValue)){ $('settingsStatus').textContent = 'Use an HTTPS server address. HTTP is only allowed for localhost testing.'; return; }
   localStorage.setItem('seraphiym_plan', $('planSelect').value);
-  localStorage.setItem('seraphiym_server', $('serverUrl').value.trim().replace(/\/$/, ''));
+  localStorage.setItem('seraphiym_server', serverValue);
   renderUsage();
   $('settingsStatus').textContent = 'Settings saved on this device.';
 });
@@ -3334,8 +3356,8 @@ function pollTransferSource(kind){
   const timer = setInterval(() => {
     tries++;
     const status = window.AndroidTransfer ? AndroidTransfer.getTransferStatus() : 'unavailable';
-    const received = window.AndroidTransfer ? AndroidTransfer.getReceivedSource() : '';
-    if(received){ clearInterval(timer); addImportedSource(kind + ' source', received, kind + ' transfer'); return; }
+    const received = window.AndroidTransfer ? AndroidTransfer.getReceivedSource(bridgeToken()) : '';
+    if(received){ clearInterval(timer); const preview = received.slice(0,160); const ok = confirm(kind + ' received ' + received.length + ' characters.\n\n' + preview + (received.length > 160 ? '...' : '') + '\n\nAdd this reviewed source to Library?'); if(ok) addImportedSource(kind + ' source', received, kind + ' transfer reviewed'); else $('sourceImportStatus').textContent = kind + ' transfer received but not added.'; return; }
     $('sourceImportStatus').textContent = kind + ' transfer status: ' + status;
     if(tries > 60) clearInterval(timer);
   }, 2000);
@@ -3345,7 +3367,7 @@ function pollScreenshare(){
   const timer = setInterval(() => {
     tries++;
     const status = window.AndroidScreenshare ? AndroidScreenshare.getScreenStatus() : 'unavailable';
-    const data = window.AndroidScreenshare ? AndroidScreenshare.getScreenCapture() : '';
+    const data = window.AndroidScreenshare ? AndroidScreenshare.getScreenCapture(bridgeToken()) : '';
     if(data){ clearInterval(timer); const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0)); saveBlobFile('seraphiym-screenshare.jpg', new Blob([bytes], {type:'image/jpeg'})); addImportedSource('Screenshare capture', 'Screenshare capture saved to Downloads as seraphiym-screenshare.jpg.', 'screenshare image'); return; }
     $('sourceImportStatus').textContent = 'Screenshare status: ' + status;
     if(tries > 30) clearInterval(timer);
@@ -3356,9 +3378,9 @@ $('pullLocalSource').addEventListener('click', () => $('sourceFileLocal').click(
 $('pullUsbSource').addEventListener('click', () => { $('sourceImportStatus').textContent='Choose the USB OTG drive in the file picker.'; $('sourceFileUsb').click(); });
 $('sourceFileLocal').addEventListener('change', () => readSourceFile($('sourceFileLocal').files[0], 'local storage'));
 $('sourceFileUsb').addEventListener('change', () => readSourceFile($('sourceFileUsb').files[0], 'USB OTG'));
-$('wifiReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ const address = AndroidTransfer.startWifiReceive(); $('sourceImportStatus').textContent='WiFi receive ready at ' + address + ' — send text there from the same WiFi.'; pollTransferSource('WiFi'); } else $('sourceImportStatus').textContent='WiFi receive works inside the APK.'; });
-$('bluetoothPairSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.openBluetoothPairing(); } else $('sourceImportStatus').textContent='Bluetooth pairing works inside the APK.'; });
-$('bluetoothReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.startBluetoothReceive(); pollTransferSource('Bluetooth'); } else $('sourceImportStatus').textContent='Bluetooth receive works inside the APK.'; });
+$('wifiReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ const address = AndroidTransfer.startWifiReceive(bridgeToken()); $('sourceImportStatus').textContent='WiFi receive ready: ' + address + ' — send text from the same WiFi and include the code shown.'; pollTransferSource('WiFi'); } else $('sourceImportStatus').textContent='WiFi receive works inside the APK.'; });
+$('bluetoothPairSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.openBluetoothPairing(bridgeToken()); } else $('sourceImportStatus').textContent='Bluetooth pairing works inside the APK.'; });
+$('bluetoothReceiveSource').addEventListener('click', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: ' + AndroidTransfer.startBluetoothReceive(bridgeToken()); pollTransferSource('Bluetooth'); } else $('sourceImportStatus').textContent='Bluetooth receive works inside the APK.'; });
 
 let storageScanData = null;
 function renderStorageScan(){
@@ -3373,16 +3395,16 @@ function pollStorageScan(){
     tries++;
     const status = window.AndroidStorage ? AndroidStorage.getStorageScanStatus() : 'unavailable';
     $('storageScanStatus').textContent = 'Storage scan: ' + status;
-    if(status === 'ready'){ clearInterval(timer); try{ storageScanData = JSON.parse(AndroidStorage.getStorageScanResult()); }catch(e){ storageScanData = null; } renderStorageScan(); }
+    if(status === 'ready'){ clearInterval(timer); try{ storageScanData = JSON.parse(AndroidStorage.getStorageScanResult(bridgeToken())); }catch(e){ storageScanData = null; } renderStorageScan(); }
     if(tries > 60 || status.startsWith('error') || status === 'permission-needed') clearInterval(timer);
   }, 1000);
 }
-$('requestStoragePermission').addEventListener('click', () => { if(window.AndroidStorage){ AndroidStorage.requestStoragePermission(); $('storageScanStatus').textContent='Choose the storage folder Bryar may scan. Nothing is scanned until you grant it.'; } else $('storageScanStatus').textContent='Storage permission works inside the APK.'; });
-$('scanStorageMaterials').addEventListener('click', () => { if(window.AndroidStorage){ const result = AndroidStorage.startStorageScan(); $('storageScanStatus').textContent = result === 'permission-needed' ? 'Grant a storage folder first.' : 'Scanning in the background...'; if(result !== 'permission-needed') pollStorageScan(); } else $('storageScanStatus').textContent='Storage scan works inside the APK.'; });
-$('deleteDuplicateMaterials').addEventListener('click', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then review duplicates.'; return; } const dups = (storageScanData.files || []).filter(f => f.duplicate); if(!dups.length){ $('storageScanStatus').textContent='No duplicates to delete.'; return; } if(!confirm('Delete ' + dups.length + ' duplicate copies? The first copy of each file stays.')) return; let done = 0; dups.forEach(f => { if(AndroidStorage.deleteDocument(f.documentId) === 'deleted') done++; }); $('storageScanStatus').textContent='Deleted ' + done + ' duplicate copies. Scan again to refresh.'; storageScanData = null; renderStorageScan(); });
-$('organizeStorageMaterials').addEventListener('click', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then organize.'; return; } const files = (storageScanData.files || []).filter(f => !f.duplicate); if(!files.length){ $('storageScanStatus').textContent='No materials to organize.'; return; } if(!confirm('Move ' + files.length + ' materials into Seraphiym Ledger and Seraphiym Library folders inside the granted storage folder?')) return; let done = 0; files.forEach(f => { if(AndroidStorage.organizeDocument(f.documentId, f.parentId, f.category) === 'organized') done++; }); $('storageScanStatus').textContent='Organized ' + done + ' materials. Scan again to refresh.'; storageScanData = null; renderStorageScan(); });
+$('requestStoragePermission').addEventListener('click', () => { if(window.AndroidStorage){ AndroidStorage.requestStoragePermission(bridgeToken()); $('storageScanStatus').textContent='Choose the storage folder Bryar may scan. Nothing is scanned until you grant it.'; } else $('storageScanStatus').textContent='Storage permission works inside the APK.'; });
+$('scanStorageMaterials').addEventListener('click', () => { if(window.AndroidStorage){ const result = AndroidStorage.startStorageScan(bridgeToken()); $('storageScanStatus').textContent = result === 'permission-needed' ? 'Grant a storage folder first.' : 'Scanning in the background...'; if(result !== 'permission-needed') pollStorageScan(); } else $('storageScanStatus').textContent='Storage scan works inside the APK.'; });
+$('deleteDuplicateMaterials').addEventListener('click', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then review duplicates.'; return; } const dups = (storageScanData.files || []).filter(f => f.duplicate); if(!dups.length){ $('storageScanStatus').textContent='No duplicates to delete.'; return; } if(!confirm('Delete ' + dups.length + ' duplicate copies? The first copy of each file stays.')) return; let done = 0; dups.forEach(f => { if(AndroidStorage.deleteDocument(bridgeToken(), f.documentId) === 'deleted') done++; }); $('storageScanStatus').textContent='Deleted ' + done + ' duplicate copies. Scan again to refresh.'; storageScanData = null; renderStorageScan(); });
+$('organizeStorageMaterials').addEventListener('click', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then organize.'; return; } const files = (storageScanData.files || []).filter(f => !f.duplicate); if(!files.length){ $('storageScanStatus').textContent='No materials to organize.'; return; } if(!confirm('Move ' + files.length + ' materials into Seraphiym Ledger and Seraphiym Library folders inside the granted storage folder?')) return; let done = 0; files.forEach(f => { if(AndroidStorage.organizeDocument(bridgeToken(), f.documentId, f.parentId, f.category) === 'organized') done++; }); $('storageScanStatus').textContent='Organized ' + done + ' materials. Scan again to refresh.'; storageScanData = null; renderStorageScan(); });
 
-$('screenshareSource').addEventListener('click', () => { if(window.AndroidScreenshare){ AndroidScreenshare.startScreenshare(); $('sourceImportStatus').textContent='Screenshare requested. Allow screen capture, then Bryar will save the frame to Library.'; pollScreenshare(); } else $('sourceImportStatus').textContent='Screenshare works inside the APK.'; });
+$('screenshareSource').addEventListener('click', () => { if(window.AndroidScreenshare){ AndroidScreenshare.startScreenshare(bridgeToken()); $('sourceImportStatus').textContent='Screenshare requested. Allow screen capture, then Bryar will save the frame to Library.'; pollScreenshare(); } else $('sourceImportStatus').textContent='Screenshare works inside the APK.'; });
 
 
 renderLibrary();
