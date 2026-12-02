@@ -325,7 +325,7 @@
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 6.0</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 6.1</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="topMainTabs" aria-label="Main tabs">
@@ -421,6 +421,25 @@
       <div id="bryarWindowMessages"><div class="chat-bubble bryar">Ask Bryar here. Answers can open the right app window with the steps highlighted.</div></div>
       <div class="row"><button data-ai-action="guide" data-ai-context="bryar">Guide me</button><button data-ai-action="process" data-ai-context="bryar">Process this</button><button data-ai-action="improve" data-ai-context="bryar">Improve</button><button data-ai-action="next" data-ai-context="bryar">Next step</button></div>
       <div class="bryar-window-input"><input id="bryarWindowInput" placeholder="Ask Bryar"><button class="primary" id="bryarWindowAsk">Ask</button></div>
+    </div>
+    <div class="card">
+      <h2>Bryar tools</h2>
+      <p class="small">Bryar can guide, process, improve, open windows, file notes, search sources, build ledger sources, draft posts, check storage, export backups, and run an app test. Make your own tools below; Bryar runs them when you say the trigger words.</p>
+      <div id="bryarToolList"></div>
+      <h3>Tool-making tool</h3>
+      <label for="toolName">Tool name</label>
+      <input id="toolName" placeholder="Morning study">
+      <label for="toolTrigger">Trigger words</label>
+      <input id="toolTrigger" placeholder="morning study">
+      <label for="toolAction">Tool action</label>
+      <select id="toolAction"><option value="open">Open window</option><option value="guide">Guide</option><option value="process">Process</option><option value="improve">Improve</option><option value="next">Next step</option><option value="file">File vault note</option><option value="source">Create source</option><option value="song">Process song</option><option value="public">Draft public post</option><option value="checklist">Checklist</option></select>
+      <label for="toolTarget">Window</label>
+      <select id="toolTarget"><option value="home">Home</option><option value="bryar">Bryar</option><option value="explore">Explore</option><option value="studio">Beat Studio</option><option value="song">Song</option><option value="video">Video</option><option value="visuals">Visuals</option><option value="picture">Picture</option><option value="vaults">Vaults</option><option value="library">Library</option><option value="ebooks">Ebooks</option><option value="shortcuts">Shortcuts</option><option value="plans">Plans</option><option value="multi">Multi</option><option value="public">Public Feed</option><option value="profile">Profile</option><option value="settings">Settings</option></select>
+      <label for="toolText">Tool text / checklist / search words</label>
+      <textarea id="toolText" rows="3" placeholder="Words Bryar should use with this tool"></textarea>
+      <div class="row" style="margin-top:10px"><button class="primary" id="saveBryarTool">Make tool</button><button id="runBryarTest">Run app test</button></div>
+      <p id="toolStatus" class="small"></p>
+      <div id="customToolList"></div>
     </div>
   </section>
 
@@ -1046,7 +1065,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 6.0</p>
+        <p>Seraphiym Studio 6.1</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1713,6 +1732,65 @@ function offlineAnswer(q){
   if(t.includes('price') || t.includes('cost') || t.includes('plan')) return 'Plans: Free proves it works and carries the advertising block. Study is $4.99 a month and removes ads. Deep Study is $9.99 a month. The server holds the API key so the public never needs one.';
   return 'Offline core heard you. I can open tabs, file blocks, check phone status, and help with the studio tools now. Connect the server in Plans for full AI answers.';
 }
+const bryarBuiltInTools = [
+  {id:'guide', name:'Guide current window', desc:'Explain what this window does', action:'guide'},
+  {id:'process', name:'Process current work', desc:'Run Bryar processing here', action:'process'},
+  {id:'improve', name:'Improve current work', desc:'Give the next improvement pass', action:'improve'},
+  {id:'next', name:'Next step', desc:'Name the next faithful step', action:'next'},
+  {id:'beat', name:'Make beat', desc:'Open Beat Studio and make a pattern', action:'beat'},
+  {id:'song', name:'Process song sheet', desc:'Check title, style, and lyrics length', action:'song'},
+  {id:'library', name:'Search sources', desc:'Open Library source search', action:'library'},
+  {id:'ledger', name:'Build from ledger', desc:'Build personal sources from on-device work', action:'ledger'},
+  {id:'public', name:'Draft public post', desc:'Prepare a Public Feed draft', action:'public'},
+  {id:'storage', name:'Storage check', desc:'Show 2 GB local source storage', action:'storage'},
+  {id:'backup', name:'Export source backup', desc:'Export local sources for cloud backup', action:'backup'},
+  {id:'test', name:'Run app test', desc:'Check tabs and key functions', action:'test'}
+];
+function loadBryarTools(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_bryar_tools') || '[]'); return Array.isArray(list) ? list : []; }catch(e){ return []; } }
+function saveBryarTools(list){ localStorage.setItem('seraphiym_bryar_tools', JSON.stringify(list)); renderBryarTools(); }
+function runBryarAppTest(){
+  const tabs = ['home','bryar','explore','studio','song','video','visuals','picture','vaults','library','ebooks','shortcuts','plans','multi','public','profile','settings'];
+  const missingTabs = tabs.filter(tab => !document.getElementById('tab-' + tab));
+  const fns = ['openTab','aiAction','autoBeat','songSheet','fileBlock','loadPersonalSources','publishPublicPost','renderPublicFeed','exportLocalSourcesBackup','renderLocalStorageInfo'];
+  const missingFns = fns.filter(name => typeof window[name] !== 'function');
+  const lines = ['Bryar app test', 'Tabs found: ' + (tabs.length - missingTabs.length) + ' of ' + tabs.length + (missingTabs.length ? ' · missing ' + missingTabs.join(', ') : ''), 'Key functions: ' + (fns.length - missingFns.length) + ' of ' + fns.length + (missingFns.length ? ' · missing ' + missingFns.join(', ') : ''), 'Local sources: ' + loadPersonalSources().length, 'Public posts: ' + loadPublicPosts().length, 'Custom tools: ' + loadBryarTools().length, window.AndroidLocalSources ? '2 GB local source bridge: present' : '2 GB local source bridge: web preview fallback'];
+  return lines.join('\n');
+}
+function runBryarTool(tool){
+  if(!tool) return;
+  const target = tool.target || currentTab;
+  if(tool.action === 'guide' || tool.action === 'process' || tool.action === 'improve' || tool.action === 'next'){ openTab(target); aiAction(tool.action, target); return; }
+  if(tool.action === 'open'){ openTab(target); setReply('Opened ' + tabLabel(target) + '.'); return; }
+  if(tool.action === 'beat'){ openTab('studio'); autoBeat(); setReply('Auto beat made in Beat Studio. Press Play.'); return; }
+  if(tool.action === 'song'){ openTab('song'); aiAction('process','song'); return; }
+  if(tool.action === 'library'){ openTab('library'); if(tool.text){ $('personalSourceSearch').value = tool.text; renderPersonalLibrary(); } setReply('Library sources ready. Search words: ' + (tool.text || 'all sources') + '.'); return; }
+  if(tool.action === 'ledger'){ openTab('library'); buildPersonalLibraryFromLedger(); setReply('Ledger sources built in Personal Library.'); return; }
+  if(tool.action === 'file'){ if(fileBlock(tool.text || tool.name || 'Bryar tool note', 'Production', '[INTERNAL]')) setReply('Filed in Vaults: ' + (tool.name || 'tool note') + '.'); return; }
+  if(tool.action === 'source'){ upsertPersonalSource({id:'tool-source-' + Date.now().toString(36), title:tool.name || 'Bryar tool source', tags:'bryar tool', text:tool.text || ''}); openTab('library'); setReply('Source created in Personal Library.'); return; }
+  if(tool.action === 'public'){ openTab('public'); $('publicTitle').value = tool.name || 'New public post'; $('publicText').value = tool.text || ''; setReply('Public post draft ready. Review it, then post.'); return; }
+  if(tool.action === 'checklist'){ setReply((tool.name || 'Checklist') + ':\n' + String(tool.text || '').split('\n').map((line,i) => (i+1) + '. ' + line).join('\n')); return; }
+  if(tool.action === 'storage'){ openTab('library'); renderLocalStorageInfo(); setReply($('localStorageInfo').textContent); return; }
+  if(tool.action === 'backup'){ openTab('library'); exportLocalSourcesBackup(true); setReply('Cloud backup file exported. Upload it to your chosen cloud storage.'); return; }
+  if(tool.action === 'test'){ setReply(runBryarAppTest()); return; }
+  setReply('Tool ready: ' + (tool.name || 'Bryar tool') + '.');
+}
+function renderBryarTools(){
+  if($('bryarToolList')) $('bryarToolList').innerHTML = bryarBuiltInTools.map(tool => '<div class="block"><strong>' + escapeHtml(tool.name) + '</strong><br><span class="small">' + escapeHtml(tool.desc) + '</span><br><br><button data-run-tool="' + tool.id + '">Run</button></div>').join('');
+  const custom = loadBryarTools();
+  if($('customToolList')) $('customToolList').innerHTML = custom.length ? custom.map(tool => '<div class="block"><strong>' + escapeHtml(tool.name) + '</strong><br><span class="small">Say: ' + escapeHtml(tool.trigger) + ' · ' + escapeHtml(tool.action) + ' · ' + escapeHtml(tabLabel(tool.target || 'home')) + '</span><br><br><button data-run-custom-tool="' + tool.id + '">Run</button> <button data-delete-tool="' + tool.id + '">Delete</button></div>').join('') : '<p class="small">No custom tools yet.</p>';
+  document.querySelectorAll('[data-run-tool]').forEach(btn => btn.addEventListener('click', () => runBryarTool(bryarBuiltInTools.find(x => x.id === btn.dataset.runTool))));
+  document.querySelectorAll('[data-run-custom-tool]').forEach(btn => btn.addEventListener('click', () => runBryarTool(loadBryarTools().find(x => x.id === btn.dataset.runCustomTool))));
+  document.querySelectorAll('[data-delete-tool]').forEach(btn => btn.addEventListener('click', () => { saveBryarTools(loadBryarTools().filter(x => x.id !== btn.dataset.deleteTool)); $('toolStatus').textContent = 'Tool deleted.'; }));
+}
+if($('saveBryarTool')) $('saveBryarTool').addEventListener('click', () => {
+  const name = $('toolName').value.trim(); const trigger = $('toolTrigger').value.trim().toLowerCase();
+  if(!name || !trigger){ $('toolStatus').textContent = 'Add a tool name and trigger words first.'; return; }
+  const list = loadBryarTools(); list.unshift({id:'tool-' + Date.now().toString(36), name:name, trigger:trigger, action:$('toolAction').value, target:$('toolTarget').value, text:$('toolText').value.trim()});
+  saveBryarTools(list); $('toolStatus').textContent = 'Tool made. Say “' + trigger + '” to Bryar to run it.';
+});
+if($('runBryarTest')) $('runBryarTest').addEventListener('click', () => setReply(runBryarAppTest()));
+renderBryarTools();
+
 async function askBryar(){
   const q = $('bryarInput').value.trim();
   if(!q) return;
@@ -1723,7 +1801,9 @@ async function askBryar(){
   }
   if(t.includes('phone status') || t.includes('system')){ setReply(phoneStatusText()); $('bryarInput').value=''; return; }
   if(t.startsWith('file:')){ if(fileBlock(q.slice(5), 'Production', '[INTERNAL]')) setReply('Filed in Vaults.'); $('bryarInput').value=''; return; }
-  if(t === 'help'){ setReply('Try: guide me · process this · improve · next step · make a beat · open song · phone status · file: your note.'); $('bryarInput').value=''; return; }
+  const customTool = loadBryarTools().find(tool => tool.trigger && t.includes(tool.trigger.toLowerCase()));
+  if(customTool){ runBryarTool(customTool); $('bryarInput').value=''; return; }
+  if(t === 'help' || t.includes('what can you do') || t === 'tools'){ setReply('Bryar tools: guide · process · improve · next step · make a beat · search sources · build ledger · draft public post · storage check · backup · run app test. Make your own tools in the Bryar window.'); $('bryarInput').value=''; return; }
   if(t.includes('guide me')){ aiAction('guide', currentTab); $('bryarInput').value=''; return; }
   if(t.includes('process this') || t === 'process'){ aiAction('process', currentTab); $('bryarInput').value=''; return; }
   if(t.includes('improve')){ aiAction('improve', currentTab); $('bryarInput').value=''; return; }
