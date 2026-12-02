@@ -292,8 +292,8 @@
   .hamburger-btn{min-width:48px;min-height:48px}
 
   header,#topMainTabs,#googleBottomBar,nav,#actionTabset{display:none!important}
-  body{padding-top:10px}
-  main{padding-bottom:24px}
+  body{padding-top:0}
+  main{padding-top:16px;padding-bottom:24px}
   .tab-nav-row{display:flex;gap:8px;margin:0 0 12px}
   .tab-nav-row button{border-radius:999px;padding:9px 14px;font-weight:800}
   #freeAdBlock{margin-top:16px}
@@ -302,7 +302,7 @@
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.5</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 5.6</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="topMainTabs" aria-label="Main tabs">
@@ -1014,7 +1014,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 5.5</p>
+        <p>Seraphiym Studio 5.6</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -1422,6 +1422,7 @@ function openTab(name){
   if(name === 'browser') name = 'home';
   currentTab = name;
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === 'tab-' + name));
+  const mainEl = document.querySelector('main'); if(mainEl) mainEl.scrollTop = 0;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('#topMainTabs button').forEach(b => b.classList.toggle('active', b.dataset.open === name));
   try{ if(typeof updateGoogleBottom === 'function') updateGoogleBottom(name); }catch(e){}

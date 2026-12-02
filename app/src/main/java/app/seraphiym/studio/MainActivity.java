@@ -32,6 +32,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.view.Window;
 import android.widget.Toast;
 
 import android.bluetooth.BluetoothAdapter;
@@ -664,6 +665,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        setTitle("");
+        if (getActionBar() != null) getActionBar().hide();
 
         webView = new WebView(this);
         setContentView(webView);
@@ -721,7 +725,7 @@ public class MainActivity extends Activity {
 
         s.setCacheMode(WebSettings.LOAD_NO_CACHE);
         webView.clearCache(true);
-        webView.loadUrl("file:///android_asset/index.html?v=55");
+        webView.loadUrl("file:///android_asset/index.html?v=56");
     }
 
     @Override
