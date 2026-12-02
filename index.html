@@ -325,7 +325,7 @@
 <body>
 <header>
   <button id="hamburgerBtn" class="hamburger-btn" aria-label="Open navigation">☰</button>
-  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 6.1</button>
+  <button id="headerSearchBtn" class="header-search">Search Seraphiym · 6.2</button>
   <div class="header-actions"><button id="accountAvatarBtn" class="account-avatar" aria-label="Account">P</button></div>
 </header>
 <section id="topMainTabs" aria-label="Main tabs">
@@ -1065,7 +1065,7 @@
       </div>
       <div class="card">
         <h3>Version</h3>
-        <p>Seraphiym Studio 6.1</p>
+        <p>Seraphiym Studio 6.2</p>
         <p class="small">Production screens stay focused on creating, editing, saving, and exporting. App background and support information lives here.</p>
       </div>
     </div>
@@ -2172,13 +2172,21 @@ const defaultHomeTiles = [
   {id:'vaults',label:'Vaults',sub:'File blocks',target:'vaults',template:'hf-a',image:''},
   {id:'settings',label:'Settings',sub:'Styles and options',target:'settings',template:'hf-b',image:settingsGearImage}
 ];
-function loadHomeTiles(){ try{ const list = JSON.parse(localStorage.getItem('seraphiym_home_tiles') || 'null'); return Array.isArray(list) && list.length ? list.map(t => { const tile = t.target === 'browser' ? Object.assign({}, t, {target:'home'}) : t; if(tile.target === 'settings' && !tile.image) tile.image = settingsGearImage; if(tile.target === 'studio' && !tile.image) tile.image = studioTabImage; if(tile.target === 'song' && !tile.image) tile.image = songTabImage; if(tile.target === 'video' && !tile.image) tile.image = videoTabImage; return tile; }) : defaultHomeTiles.slice(); }catch(e){ return defaultHomeTiles.slice(); } }
+function loadHomeTiles(){ const chosen = {settings:settingsGearImage, studio:studioTabImage, song:songTabImage, video:videoTabImage}; try{ const list = JSON.parse(localStorage.getItem('seraphiym_home_tiles') || 'null'); return Array.isArray(list) && list.length ? list.map(t => { const tile = t.target === 'browser' ? Object.assign({}, t, {target:'home'}) : Object.assign({}, t); if(chosen[tile.target]) tile.image = chosen[tile.target]; return tile; }) : defaultHomeTiles.slice(); }catch(e){ return defaultHomeTiles.slice(); } }
 function saveHomeTiles(list){ localStorage.setItem('seraphiym_home_tiles', JSON.stringify(list)); }
 function renderHomeTiles(){
   const box = document.querySelector('.home-functions'); if(!box) return;
   const tiles = loadHomeTiles();
-  box.innerHTML = tiles.map(t => '<button class="home-function ' + (t.template || 'hf-a') + '" data-open="' + t.target + '"' + (t.image ? ' style="background-image:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.55)),url(' + t.image + ')"' : '') + '><span>' + escapeHtml(t.label) + '</span><small>' + escapeHtml(t.sub || '') + '</small></button>').join('');
-  box.querySelectorAll('[data-open]').forEach(btn => btn.addEventListener('click', () => openTab(btn.dataset.open)));
+  box.innerHTML = tiles.map(t => '<button class="home-function ' + (t.template || 'hf-a') + '" data-open="' + t.target + '"><span>' + escapeHtml(t.label) + '</span><small>' + escapeHtml(t.sub || '') + '</small></button>').join('');
+  box.querySelectorAll('[data-open]').forEach((btn, i) => {
+    const tile = tiles[i];
+    if(tile && tile.image){
+      btn.style.setProperty('background-image', 'linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,.45)), url("' + tile.image + '")', 'important');
+      btn.style.setProperty('background-size', 'cover', 'important');
+      btn.style.setProperty('background-position', 'center', 'important');
+    }
+    btn.addEventListener('click', () => openTab(btn.dataset.open));
+  });
   renderTileEditor();
 }
 function renderTileEditor(){
