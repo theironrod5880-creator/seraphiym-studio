@@ -3607,7 +3607,7 @@ function personalSummary(){ return loadPersonalSources().map(s => s.title + ' ['
 function renderPersonalLibrary(){
   const q = ($('personalSourceSearch') ? $('personalSourceSearch').value : '').toLowerCase();
   const list = loadPersonalSources().filter(s => !q || (s.title + ' ' + s.tags + ' ' + s.text).toLowerCase().includes(q));
-  $('personalSourceList').innerHTML = list.map(s => '<div class="block"><strong>' + escapeHtml(s.title) + '</strong><br><span class="small">' + escapeHtml(s.tags || '') + '</span><br><br>' + escapeHtml(s.text.slice(0,240)) + '<br><br><button data-open-source="' + s.id + '">Open source</button></div>').join('') || '<p class="small">No personal sources match.</p>';
+  $('personalSourceList').innerHTML = list.map(s => '<div class="block"><strong>' + escapeHtml(s.title) + '</strong><br><span class="small">' + escapeHtml(s.tags || '') + '</span><br><br>' + escapeHtml((s.text || '').slice(0,240)) + '<br><br><button data-open-source="' + s.id + '">Open source</button></div>').join('') || '<p class="small">No personal sources match.</p>';
   document.querySelectorAll('[data-open-source]').forEach(btn => btn.addEventListener('click', () => openPersonalSource(btn.dataset.openSource)));
 }
 function openPersonalSource(id){ const s = loadPersonalSources().find(x => x.id === id); if(!s) return; currentPersonalSourceId = id; $('personalSourceTitle').value = s.title; $('personalSourceTags').value = s.tags || ''; $('personalSourceText').value = s.text; $('personalLibraryStatus').textContent = 'Source open: ' + s.title; }
@@ -3640,7 +3640,7 @@ $('buildPersonalLibrary').addEventListener('click', buildPersonalLibraryFromLedg
 $('saveSystemLibrary').addEventListener('click', () => { localStorage.setItem('seraphiym_system_library', $('systemLibraryText').value); renderSystemLibrary(); $('systemLibraryStatus').textContent='System sources saved for Bryar.'; });
 $('resetSystemLibrary').addEventListener('click', () => { localStorage.removeItem('seraphiym_system_library'); renderSystemLibrary(); $('systemLibraryStatus').textContent='System sources reset.'; });
 ['requestAdminMode','turnOffAdminMode'].forEach(id => { const el = $(id); if(el) el.addEventListener('click', () => setTimeout(renderLibraryAccess, 0)); });
-renderLibraryAccess();
+try{ renderLibraryAccess(); }catch(e){}
 
 function addImportedSource(title, text, tags){
   const clean = String(text || '').trim();
@@ -3731,6 +3731,27 @@ updateSongCount();
 renderBlocks();
 renderUsage();
 drawPic();
+
+// Library safety bindings: if an earlier page error stopped the first bindings, bind the Library buttons here so every tap answers.
+(function(){
+  function mark(id){ const el=$(id); if(el){ el.scrollIntoView({behavior:'smooth', block:'center'}); } }
+  function bind(id, fn){ const el=$(id); if(!el || el.dataset.libBound) return; el.dataset.libBound='1'; el.addEventListener('click', fn); }
+  bind('savePersonalSource', () => { const title=$('personalSourceTitle').value.trim(); const text=$('personalSourceText').value.trim(); if(!title||!text){ $('personalLibraryStatus').textContent='Add a title and source text first.'; mark('personalLibraryStatus'); return; } const id=currentPersonalSourceId||'source-'+Date.now().toString(36); upsertPersonalSource({id:id,title:title,tags:$('personalSourceTags').value.trim(),text:text}); currentPersonalSourceId=id; $('personalLibraryStatus').textContent='Source saved: '+title; mark('personalLibraryStatus'); });
+  bind('newPersonalSource', () => { currentPersonalSourceId=''; $('personalSourceTitle').value=''; $('personalSourceTags').value=''; $('personalSourceText').value=''; $('personalLibraryStatus').textContent='New source ready.'; $('personalSourceTitle').focus(); });
+  bind('buildPersonalLibrary', () => { buildPersonalLibraryFromLedger(); mark('personalLibraryStatus'); });
+  bind('deletePersonalSource', () => { if(!currentPersonalSourceId){ $('personalLibraryStatus').textContent='Open a source first, then Delete source.'; mark('personalLibraryStatus'); return; } savePersonalSources(loadPersonalSources().filter(x=>x.id!==currentPersonalSourceId)); currentPersonalSourceId=''; $('personalSourceTitle').value=''; $('personalSourceTags').value=''; $('personalSourceText').value=''; $('personalLibraryStatus').textContent='Source deleted.'; });
+  bind('pullWebSource', () => { pullWebSource(); mark('sourceImportStatus'); });
+  bind('pullLocalSource', () => { $('sourceImportStatus').textContent='Choose a source file from phone storage.'; $('sourceFileLocal').click(); });
+  bind('pullUsbSource', () => { $('sourceImportStatus').textContent='Choose the USB OTG drive in the file picker.'; $('sourceFileUsb').click(); });
+  bind('wifiReceiveSource', () => { if(window.AndroidTransfer){ const a=AndroidTransfer.startWifiReceive(bridgeToken()); $('sourceImportStatus').textContent='WiFi receive ready: '+a+' — send text from the same WiFi and include the code shown.'; pollTransferSource('WiFi'); } else $('sourceImportStatus').textContent='WiFi receive works inside the APK.'; mark('sourceImportStatus'); });
+  bind('bluetoothPairSource', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: '+AndroidTransfer.openBluetoothPairing(bridgeToken()); } else $('sourceImportStatus').textContent='Bluetooth pairing works inside the APK.'; mark('sourceImportStatus'); });
+  bind('bluetoothReceiveSource', () => { if(window.AndroidTransfer){ $('sourceImportStatus').textContent='Bluetooth: '+AndroidTransfer.startBluetoothReceive(bridgeToken()); pollTransferSource('Bluetooth'); } else $('sourceImportStatus').textContent='Bluetooth receive works inside the APK.'; mark('sourceImportStatus'); });
+  bind('screenshareSource', () => { if(window.AndroidScreenshare){ AndroidScreenshare.startScreenshare(bridgeToken()); $('sourceImportStatus').textContent='Screenshare requested. Allow screen capture, then Bryar will save the frame to Library.'; pollScreenshare(); } else $('sourceImportStatus').textContent='Screenshare works inside the APK.'; mark('sourceImportStatus'); });
+  bind('requestStoragePermission', () => { if(window.AndroidStorage){ AndroidStorage.requestStoragePermission(bridgeToken()); $('storageScanStatus').textContent='Choose the storage folder Bryar may scan. Nothing is scanned until you grant it.'; } else $('storageScanStatus').textContent='Storage permission works inside the APK.'; mark('storageScanStatus'); });
+  bind('scanStorageMaterials', () => { if(window.AndroidStorage){ const r=AndroidStorage.startStorageScan(bridgeToken()); $('storageScanStatus').textContent=r==='permission-needed'?'Grant a storage folder first with Request storage permission.':'Scanning in the background...'; if(r!=='permission-needed') pollStorageScan(); } else $('storageScanStatus').textContent='Storage scan works inside the APK.'; mark('storageScanStatus'); });
+  bind('deleteDuplicateMaterials', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then review duplicates.'; mark('storageScanStatus'); return; } const d=(storageScanData.files||[]).filter(f=>f.duplicate); if(!d.length){ $('storageScanStatus').textContent='No duplicates to delete.'; return; } if(!confirm('Delete '+d.length+' duplicate copies? The first copy of each file stays.')) return; let done=0; d.forEach(f=>{ if(AndroidStorage.deleteDocument(bridgeToken(),f.documentId)==='deleted') done++; }); $('storageScanStatus').textContent='Deleted '+done+' duplicate copies. Scan again to refresh.'; storageScanData=null; renderStorageScan(); });
+  bind('organizeStorageMaterials', () => { if(!storageScanData){ $('storageScanStatus').textContent='Scan first, then organize.'; mark('storageScanStatus'); return; } const files=(storageScanData.files||[]).filter(f=>!f.duplicate); if(!files.length){ $('storageScanStatus').textContent='No materials to organize.'; return; } if(!confirm('Move '+files.length+' materials into Seraphiym Ledger and Seraphiym Library folders inside the granted storage folder?')) return; let done=0; files.forEach(f=>{ if(AndroidStorage.organizeDocument(bridgeToken(),f.documentId,f.parentId,f.category)==='organized') done++; }); $('storageScanStatus').textContent='Organized '+done+' materials. Scan again to refresh.'; storageScanData=null; renderStorageScan(); });
+})();
 </script>
 </body>
 </html>
