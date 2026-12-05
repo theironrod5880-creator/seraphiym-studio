@@ -1495,7 +1495,7 @@ function renderAds(){
 }
 setInterval(() => { adIndex++; renderAds(); }, 12000);
 function conscienceView(){ return '\n\nBiblical conscience view: love, wisdom, justice, and power check — result framed in harmony with biblical principles.'; }
-function setReply(text){ const value = String(text || ''); const finalText = value.includes('Biblical conscience view:') || value.includes('asking the server') ? value : value + conscienceView(); $('bryarReply').textContent = finalText; if(value.trim() && typeof appendBryarMessage === 'function') appendBryarMessage('bryar', finalText); if(value.trim()){ const o = typeof loadLayoutOptions === 'function' ? loadLayoutOptions() : {}; if(o.bryarStyle === 'window') openTab('bryar'); else showBryarPanel(); } }
+function setReply(text){ const value = String(text || ''); const finalText = value.includes('Biblical conscience view:') || value.includes('asking the server') || value.startsWith('Bryar is processing') ? value : value + conscienceView(); $('bryarReply').textContent = finalText; if(value.trim() && typeof appendBryarMessage === 'function') appendBryarMessage('bryar', finalText); if(value.trim()){ const o = typeof loadLayoutOptions === 'function' ? loadLayoutOptions() : {}; if(o.bryarStyle === 'window') openTab('bryar'); else showBryarPanel(); } }
 let currentTab = 'home';
 const aiGuides = {
   home:'Bryar host guide: choose the work — beat, song, video, picture, vault, study, search, or plans. I will stay with you in that part and process the next step.',
@@ -2202,7 +2202,7 @@ function renderBryarTranscript(){
 }
 function appendBryarMessage(role, text){
   const o = loadLayoutOptions(); if(o.bryarTranscript === false) return;
-  const list = loadBryarTranscript(); list.push({role:role, text:String(text || ''), date:new Date().toISOString()}); localStorage.setItem('seraphiym_bryar_transcript', JSON.stringify(list.slice(-80))); renderBryarTranscript();
+  const list = loadBryarTranscript(); const cleanText=String(text || ''); const last=list[list.length-1]; if(last && last.role===role && last.text===cleanText) return; list.push({role:role, text:cleanText, date:new Date().toISOString()}); localStorage.setItem('seraphiym_bryar_transcript', JSON.stringify(list.slice(-80))); renderBryarTranscript();
 }
 $('bryarWindowAsk').addEventListener('click', () => { const q = $('bryarWindowInput').value.trim(); if(!q) return; appendBryarMessage('user', q); $('bryarInput').value = q; $('bryarWindowInput').value = ''; askBryar(); });
 $('bryarWindowInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('bryarWindowAsk').click(); });
