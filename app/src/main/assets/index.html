@@ -594,6 +594,9 @@
       <h2>Song Studio</h2>
       <label for="songTitle">Title</label>
       <input id="songTitle" placeholder="Song title">
+      <label for="songFileTop">Choose song file</label>
+      <input id="songFileTop" type="file" accept="audio/*">
+      <p id="songFileTopStatus" class="small">Choose a song from your files here, or use Song from device below.</p>
       <label for="songStyle">Style</label>
       <textarea id="songStyle">Southern Gothic hip-hop, slow dragging groove, dusty stripped-down underground production, banjo lead and harmonica over gritty minor-key slide guitar, heavy kick and deep bass, soft chorus harmony pads; close-mic roomy vocal, conversational legato croon slightly behind the beat, trading call-and-response, layered octave doubles, solemn and triumphant gospel mood, sparse verses opening into a broad chorus and a fading humming outro.</textarea>
       <label for="songLyrics">Lyrics</label>
@@ -2479,6 +2482,9 @@ function stopRemix(){
   if(remixBeatTimer){ clearInterval(remixBeatTimer); remixBeatTimer = null; }
   $('remixStatus').textContent = 'Remix stopped.';
 }
+
+$('songFileTop').addEventListener('change', () => { const f=$('songFileTop').files[0]; if(!f) return; try{ const dt=new DataTransfer(); dt.items.add(f); $('songFile').files=dt.files; }catch(e){} $('songFileTopStatus').textContent='Loading '+f.name+'...'; loadSongFile(); });
+
 async function loadSongFile(){
   const f = $('songFile').files[0];
   if(!f) return;
