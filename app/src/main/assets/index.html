@@ -685,6 +685,19 @@
 
     </div>
     <div class="card">
+      <h3>Dissect song details</h3>
+      <p class="small">Load a song from your files above, then dissect it here: total timing, instrument-band timing second by second, hit points, tempo estimate, and lyric lines with timing marks. This reads the loaded file on this device.</p>
+      <div class="row">
+        <button class="primary" id="dissectSong">Dissect loaded song</button>
+        <button id="downloadDissect">Download dissect report</button>
+        <button id="copyDissectLyrics">Copy timed lyrics</button>
+      </div>
+      <p id="dissectStatus" class="small">Load a song from device files, then tap Dissect loaded song.</p>
+      <div id="dissectTimeline" class="small" style="max-height:220px;overflow:auto"></div>
+      <label for="dissectReport">Dissect report</label>
+      <textarea id="dissectReport" rows="10" placeholder="Instrument timing and lyric timing will appear here."></textarea>
+    </div>
+    <div class="card">
       <h3>My Songs</h3>
       <p class="small">Your song library in the studio: recents, liked songs, playlists, queue, remix, remaster, voice, radio, and publishing controls.</p>
       <div class="row">
@@ -2530,6 +2543,44 @@ $('improveSong').addEventListener('click', () => { applyRemixPreset($('remixPres
 $('remixSong').addEventListener('click', () => { applyRemixPreset('southern'); $('remixStatus').textContent = 'Remix ready with Southern Gothic beat, banjo, guitar, and drums. Press Play remix.'; setReply('Bryar remixed the song with the beat layer. Press Play remix, then Export remix WAV when it sits right.'); });
 $('exportRemix').addEventListener('click', exportRemix);
 $('saveRemixNotes').addEventListener('click', () => { if(fileBlock(remixNotes(), 'Production', '[INTERNAL]')) $('remixStatus').textContent = 'Remix notes saved to Vaults.'; });
+
+
+let dissectText = '';
+function fmtT(s){ s=Math.max(0,s||0); const m=Math.floor(s/60), r=Math.floor(s%60); return m+':'+String(r).padStart(2,'0'); }
+function dissectLoadedSong(){
+  const status=$('dissectStatus'), report=$('dissectReport'), tl=$('dissectTimeline');
+  if(!songBuffer){ status.textContent='Load a song from device files first.'; return; }
+  const sr=songBuffer.sampleRate, dur=songBuffer.duration, ch=songBuffer.numberOfChannels;
+  const L=songBuffer.getChannelData(0), R=ch>1?songBuffer.getChannelData(1):L;
+  const win=Math.floor(sr*0.25), rows=[]; let prevRms=0; const onsets=[];
+  for(let i=0;i<L.length;i+=win){
+    let sum=0, low=0, high=0, cen=0, prev=0, n=0;
+    for(let j=i;j<Math.min(i+win,L.length);j++){ const x=(L[j]+R[j])/2; sum+=x*x; cen+=((L[j]+R[j])/2)**2; high+=(x-prev)*(x-prev); prev=x; n++; }
+    const rms=Math.sqrt(sum/Math.max(1,n));
+    // low proxy: energy of 16-sample moving average is costly; use rms vs high-frequency share
+    const hiShare=Math.min(1, Math.sqrt(high/Math.max(1,n))*8);
+    const bass=Math.max(0, rms*(1-hiShare)), drums=Math.min(1, rms*hiShare*1.4), mel=Math.max(0, rms*0.7);
+    const t=i/sr;
+    if(rms>prevRms*1.8 && rms>0.05 && t>0.2) onsets.push(t);
+    prevRms=rms;
+    rows.push({t:t,rms:rms,bass:bass,drums:drums,mel:mel});
+  }
+  let tempo='not clear';
+  if(onsets.length>3){ const gaps=[]; for(let k=1;k<onsets.length;k++){ const g=onsets[k]-onsets[k-1]; if(g>0.2&&g<2) gaps.push(g);} if(gaps.length){ gaps.sort((a,b)=>a-b); const med=gaps[Math.floor(gaps.length/2)]; tempo=Math.round(60/med)+' BPM (estimate from hit spacing)'; } }
+  const perSec=[];
+  for(let s=0;s<Math.ceil(dur);s++){ const part=rows.filter(r=>r.t>=s&&r.t<s+1); if(!part.length) continue; const avg=k=>part.reduce((a,r)=>a+r[k],0)/part.length; const b=avg('bass'), d=avg('drums'), m=avg('mel'), r=avg('rms'); let label='quiet'; if(r>0.03){ label = d>b&&d>m?'drums/hits strong':(b>m?'bass strong':'melody/vocal strong'); } perSec.push(fmtT(s)+'  '+label+'  (level '+r.toFixed(2)+')'); }
+  const lyricSrc=($('stemLyrics')&&$('stemLyrics').value.trim())||($('songLyrics')&&$('songLyrics').value.trim())||'';
+  const lines=lyricSrc.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  let lyricBlock='No lyric lines loaded. Type or mark lyrics above, then dissect again for timing marks.';
+  if(lines.length){ const step=dur/lines.length; lyricBlock=lines.map((ln,i)=>'['+fmtT(i*step)+'] '+ln).join('\n')+'\n(Timing marks are spaced evenly as a starting map; use Mark lyric line on the vocal stem to set exact marks.)'; }
+  dissectText='Song: '+(songFileName||'loaded song')+'\nLength: '+fmtT(dur)+' ('+dur.toFixed(1)+' seconds)\nChannels: '+ch+'\nTempo: '+tempo+'\nHit points: '+(onsets.slice(0,40).map(fmtT).join(', ')||'none clear')+'\n\nInstrument timing by second:\n'+perSec.join('\n')+'\n\nLyrics timing:\n'+lyricBlock;
+  report.value=dissectText;
+  tl.innerHTML=perSec.map(x=>'<div>'+x.replace(/</g,'&lt;')+'</div>').join('');
+  status.textContent='Dissected '+fmtT(dur)+' of audio. Instrument timing is by frequency band on this device; use the stem separator to hear each part alone.';
+}
+$('dissectSong').addEventListener('click', dissectLoadedSong);
+$('downloadDissect').addEventListener('click', () => { if(!dissectText){ $('dissectStatus').textContent='Dissect the song first.'; return; } const blob=new Blob([dissectText],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='song-dissect-report.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); });
+$('copyDissectLyrics').addEventListener('click', async () => { const t=$('dissectReport').value||''; const part=t.split('Lyrics timing:')[1]||t; try{ await navigator.clipboard.writeText(part.trim()); $('dissectStatus').textContent='Timed lyrics copied.'; }catch(e){ $('dissectStatus').textContent='Copy was blocked; select the report text to copy it.'; } });
 
 let stemBuffers = {}, stemSource = null;
 function bufferToWavStereo(buffer){
