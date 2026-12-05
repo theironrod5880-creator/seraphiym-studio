@@ -171,7 +171,7 @@
 
   #actionTabset{display:none;position:fixed;left:0;right:0;bottom:0;z-index:48;background:rgba(8,6,20,.98);border-top:1px solid var(--line);padding:7px}
   body.nav-action #actionTabset{display:block}
-  body.nav-action nav{display:none}
+  body.nav-action nav{display:none} body.nav-action #navBar{display:grid!important}
   body.nav-action #controlCenter{bottom:76px}
   .action-groups{display:flex;gap:7px}
   .action-groups button{flex:1;border-radius:999px;padding:11px 6px;font-weight:900}
@@ -320,7 +320,7 @@
   .tab-nav-row{display:flex;gap:8px;margin:0 0 12px}
   .tab-nav-row button{border-radius:999px;padding:9px 14px;font-weight:800}
   #freeAdBlock{margin-top:16px}
-  #navBar{position:fixed;left:10px;right:10px;bottom:10px;z-index:130;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;background:rgba(10,8,22,.97);border:1px solid var(--line);border-radius:22px;padding:7px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+  #navBar{display:grid!important;position:fixed;left:10px;right:10px;bottom:10px;z-index:130;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;background:rgba(10,8,22,.97);border:1px solid var(--line);border-radius:22px;padding:7px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
   #navBar button{border-radius:16px;padding:10px 4px;font-weight:900;font-size:13px}
   #navBar button:disabled{opacity:.42}
   #navBar button.active{background:var(--accent);color:#17112f}
@@ -431,13 +431,13 @@
   <h4>Study and sources</h4><div class="directory-grid"><button data-open="bryar">Bryar</button><button data-open="library">Library</button><button data-open="vaults">Vaults</button><button data-open="ebooks">Ebooks</button><button data-open="explore">Explore</button><button data-open="home">Home Browser</button></div>
   <h4>Public and system</h4><div class="directory-grid"><button data-open="public">Public Feed</button><button data-open="profile">Profile</button><button data-open="shortcuts">Shortcuts</button><button data-open="plans">Plans</button><button data-open="settings">Settings</button><button data-open="home">Home</button></div>
 </section>
-<nav id="navBar" aria-label="Seraphiym navigation">
+<div id="navBar" role="navigation" aria-label="Seraphiym navigation">
   <button id="navBack">‹ Back</button>
   <button id="navHome">Home</button>
   <button id="navDirectory">Directory</button>
   <button id="navBryar">Bryar</button>
   <button id="navProfile">Profile</button>
-</nav>
+</div>
 <main>
   <section class="tab" id="tab-bryar">
     <div class="card bryar-window">
